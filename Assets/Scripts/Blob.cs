@@ -35,7 +35,7 @@ public class Blob : MonoBehaviour
 
 	protected void BlobUpdate()
 	{
-		rigidbody.velocity = direction.normalized * (baseSpeed + blobSize);
+		rigidbody.linearVelocity = direction.normalized * (baseSpeed + blobSize);
 		HandleDissolve();
 		HandleEvolve();
 		HandleTrailRenderer();
