@@ -1,0 +1,28 @@
+# key	en	es	pt	fr	de
+title	DARWIN'S BLOBS	DARWIN'S BLOBS	DARWIN'S BLOBS	DARWIN'S BLOBS	DARWIN'S BLOBS
+tagline	Eat. Evolve. Survive.	Come. Evoluciona. Sobrevive.	Coma. Evolua. Sobreviva.	Mange. Évolue. Survis.	Fressen. Entwickeln. Überleben.
+extinct	EXTINCT!	¡EXTINTO!	EXTINTO!	ÉTEINT !	AUSGESTORBEN!
+dar_results	Generation {0}  •  Blobs eaten {1}  •  Size {2}	Generación {0}  •  Comidos {1}  •  Tamaño {2}	Geração {0}  •  Comidos {1}  •  Tamanho {2}	Génération {0}  •  Mangés {1}  •  Taille {2}	Generation {0}  •  Gefressen {1}  •  Größe {2}
+tut_dar1	Drag to swim. Eat food and GREEN blobs. Flee RED ones!	Arrastra para nadar. Come comida y blobs VERDES. ¡Huye de los ROJOS!	Arraste para nadar. Coma comida e blobs VERDES. Fuja dos VERMELHOS!	Glisse pour nager. Mange la nourriture et les blobs VERTS. Fuis les ROUGES !	Ziehen zum Schwimmen. Friss Futter und GRÜNE Blobs. Flieh vor ROTEN!
+tut_dar2	Fill the growth bar before time runs out to EVOLVE!	¡Llena la barra antes de que acabe el tiempo para EVOLUCIONAR!	Encha a barra antes do tempo acabar para EVOLUIR!	Remplis la barre avant la fin du temps pour ÉVOLUER !	Füll den Balken rechtzeitig, um dich zu ENTWICKELN!
+gen_n	GENERATION {0}	GENERACIÓN {0}	GERAÇÃO {0}	GÉNÉRATION {0}	GENERATION {0}
+evolve	EVOLUTION!	¡EVOLUCIÓN!	EVOLUÇÃO!	ÉVOLUTION !	EVOLUTION!
+evolve_bar	EVOLVE	EVOLUCIONAR	EVOLUIR	ÉVOLUER	ENTWICKELN
+pick_mutation	Choose a mutation	Elige una mutación	Escolha uma mutação	Choisis une mutation	Wähle eine Mutation
+spiked	SPIKED!	¡PINCHADO!	ESPETADO!	PIQUÉ !	GESTOCHEN!
+eaten	EATEN!	¡DEVORADO!	DEVORADO!	DÉVORÉ !	GEFRESSEN!
+starved	STARVED!	¡HAMBRUNA!	FAMINTO!	AFFAMÉ !	VERHUNGERT!
+mut_flagella	Flagella	Flagelos	Flagelos	Flagelles	Geißeln
+mutd_flagella	+15% swim speed	+15% velocidad	+15% velocidade	+15% vitesse	+15% Tempo
+mut_mouth	Big Mouth	Bocaza	Bocão	Grande bouche	Großes Maul
+mutd_mouth	Eat blobs closer to your size	Come blobs casi de tu tamaño	Coma blobs quase do seu tamanho	Mange des blobs presque de ta taille	Friss fast gleich große Blobs
+mut_spikes	Spikes	Púas	Espinhos	Épines	Stacheln
+mutd_spikes	Survive one bite per generation	Sobrevive a un mordisco por generación	Sobreviva a uma mordida por geração	Survis à une morsure par génération	Überlebe einen Biss pro Generation
+mut_dash	Jet Dash	Impulso	Jato	Propulsion	Düsensprint
+mutd_dash	Tap to dash (shorter cooldown per level)	Toca para impulsarte	Toque para disparar	Tape pour foncer	Tippen zum Sprinten
+mut_metab	Metabolism	Metabolismo	Metabolismo	Métabolisme	Stoffwechsel
+mutd_metab	+30% growth from food	+30% crecimiento con comida	+30% crescimento	+30% croissance	+30% Wachstum
+mut_camo	Camouflage	Camuflaje	Camuflagem	Camouflage	Tarnung
+mutd_camo	Predators notice you later	Los depredadores te ven tarde	Predadores te notam depois	Les prédateurs te remarquent plus tard	Räuber bemerken dich später
+mut_magnet	Chemotaxis	Quimiotaxis	Quimiotaxia	Chimiotaxie	Chemotaxis
+mutd_magnet	Food drifts toward you	La comida se acerca	A comida vem até você	La nourriture vient à toi	Futter treibt zu dir

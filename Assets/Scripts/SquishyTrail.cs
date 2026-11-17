@@ -18,7 +18,7 @@ public class SquishyTrail : MonoBehaviour
     }
 	private void OnDestroy()
 	{
-        Destroy(trailPivot.gameObject);
+        if (trailPivot) Destroy(trailPivot.gameObject);
 	}
 	// Update is called once per frame
 	void Update()

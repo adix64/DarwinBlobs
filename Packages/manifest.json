@@ -44,6 +44,10 @@
     "com.unity.modules.video": "1.0.0",
     "com.unity.modules.vr": "1.0.0",
     "com.unity.modules.wind": "1.0.0",
-    "com.unity.modules.xr": "1.0.0"
+    "com.unity.modules.xr": "1.0.0",
+    "com.batgizmo.sdk": "file:../../BatGizmoSDK",
+    "com.google.ads.mobile": "file:../../BatGizmoSDK/ThirdParty~/com.google.ads.mobile-11.6.0.tgz",
+    "com.google.play.games": "file:../../BatGizmoSDK/ThirdParty~/com.google.play.games",
+    "com.unity.purchasing": "5.5.1"
   }
 }
