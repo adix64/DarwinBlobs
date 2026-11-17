@@ -1,44 +1,283 @@
 {
- "gameId": "darwinblobs", "title": "Darwin's Blobs", "tagline": "Eat. Evolve. Survive.", "packageName": "com.BatGizmoGames.DarwinsBlobs",
- "versionName": "1.0.0", "versionCode": 1, "fontResource": "Fonts/Atiba",
- "colorBg": "#0B1A14", "colorPanel": "#13291F", "colorAccent": "#B6F24B", "colorAccent2": "#3DD6D0", "colorText": "#FFFFFF", "colorTextDim": "#A8C7B6", "colorDanger": "#FF4D5E", "colorGood": "#5BE37D",
- "gpgsAppId": "", "currencyName": "DNA", "bestLabel": "BEST",
- "ads": {"useTestIds": true, "androidAppId": "", "bannerId": "", "interstitialId": "", "rewardedId": "", "bannerEnabled": false, "firstInterstitialAfterRuns": 3, "interstitialEveryNRuns": 3, "interstitialMinSeconds": 150, "noInterstitialAfterRewardedSeconds": 60, "testDeviceIds": []},
- "iap": {"premiumId": "premium", "coinPackId": "", "coinPackAmount": 0},
- "leaderboards": [{"id": "high_score", "name": "High Score", "gpgsId": ""}],
+ "gameId": "darwinblobs",
+ "title": "Darwin's Blobs",
+ "tagline": "Eat. Evolve. Survive.",
+ "packageName": "com.BatGizmoGames.DarwinsBlobs",
+ "versionName": "1.0.0",
+ "versionCode": 1,
+ "fontResource": "Fonts/Atiba",
+ "colorBg": "#0B1A14",
+ "colorPanel": "#13291F",
+ "colorAccent": "#B6F24B",
+ "colorAccent2": "#3DD6D0",
+ "colorText": "#FFFFFF",
+ "colorTextDim": "#A8C7B6",
+ "colorDanger": "#FF4D5E",
+ "colorGood": "#5BE37D",
+ "gpgsAppId": "",
+ "currencyName": "DNA",
+ "bestLabel": "BEST",
+ "ads": {
+  "useTestIds": true,
+  "androidAppId": "",
+  "bannerId": "",
+  "interstitialId": "",
+  "rewardedId": "",
+  "bannerEnabled": false,
+  "firstInterstitialAfterRuns": 3,
+  "interstitialEveryNRuns": 3,
+  "interstitialMinSeconds": 150,
+  "noInterstitialAfterRewardedSeconds": 60,
+  "testDeviceIds": []
+ },
+ "iap": {
+  "premiumId": "premium",
+  "coinPackId": "",
+  "coinPackAmount": 0
+ },
+ "leaderboards": [
+  {
+   "id": "high_score",
+   "name": "High Score",
+   "gpgsId": ""
+  }
+ ],
  "achievements": [
-  {"id": "gen_2", "name": "Natural Selection", "desc": "Evolve once", "stat": "best_generation", "target": 2},
-  {"id": "gen_5", "name": "Survival of the Fittest", "desc": "Reach generation 5", "stat": "best_generation", "target": 5},
-  {"id": "gen_10", "name": "Apex Organism", "desc": "Reach generation 10", "stat": "best_generation", "target": 10},
-  {"id": "gen_15", "name": "Origin of Species", "desc": "Reach generation 15", "stat": "best_generation", "target": 15},
-  {"id": "eat_1", "name": "First Bite", "desc": "Eat another blob", "stat": "blobs_eaten", "target": 1},
-  {"id": "eat_200", "name": "Food Chain Climber", "desc": "Eat 200 blobs", "stat": "blobs_eaten", "target": 200},
-  {"id": "eat_2000", "name": "Primordial Glutton", "desc": "Eat 2,000 blobs", "stat": "blobs_eaten", "target": 2000},
-  {"id": "food_1000", "name": "Grazer", "desc": "Eat 1,000 nutrients", "stat": "food", "target": 1000},
-  {"id": "mut_25", "name": "Mutant", "desc": "Gain 25 mutations", "stat": "mutations", "target": 25},
-  {"id": "score_3000", "name": "Thriving", "desc": "Score 3,000 in one run", "stat": "best_score", "target": 3000},
-  {"id": "score_15000", "name": "Dominant Species", "desc": "Score 15,000 in one run", "stat": "best_score", "target": 15000},
-  {"id": "runs_50", "name": "Many Lineages", "desc": "Play 50 runs", "stat": "runs", "target": 50},
-  {"id": "style", "name": "New Species", "desc": "Buy something in the shop", "stat": "items_bought", "target": 1}],
+  {
+   "id": "gen_2",
+   "name": "Natural Selection",
+   "desc": "Evolve once",
+   "stat": "best_generation",
+   "target": 2
+  },
+  {
+   "id": "gen_5",
+   "name": "Survival of the Fittest",
+   "desc": "Reach generation 5",
+   "stat": "best_generation",
+   "target": 5
+  },
+  {
+   "id": "gen_10",
+   "name": "Apex Organism",
+   "desc": "Reach generation 10",
+   "stat": "best_generation",
+   "target": 10
+  },
+  {
+   "id": "gen_15",
+   "name": "Origin of Species",
+   "desc": "Reach generation 15",
+   "stat": "best_generation",
+   "target": 15
+  },
+  {
+   "id": "eat_1",
+   "name": "First Bite",
+   "desc": "Eat another blob",
+   "stat": "blobs_eaten",
+   "target": 1
+  },
+  {
+   "id": "eat_200",
+   "name": "Food Chain Climber",
+   "desc": "Eat 200 blobs",
+   "stat": "blobs_eaten",
+   "target": 200
+  },
+  {
+   "id": "eat_2000",
+   "name": "Primordial Glutton",
+   "desc": "Eat 2,000 blobs",
+   "stat": "blobs_eaten",
+   "target": 2000
+  },
+  {
+   "id": "food_1000",
+   "name": "Grazer",
+   "desc": "Eat 1,000 nutrients",
+   "stat": "food",
+   "target": 1000
+  },
+  {
+   "id": "mut_25",
+   "name": "Mutant",
+   "desc": "Gain 25 mutations",
+   "stat": "mutations",
+   "target": 25
+  },
+  {
+   "id": "score_3000",
+   "name": "Thriving",
+   "desc": "Score 3,000 in one run",
+   "stat": "best_score",
+   "target": 3000
+  },
+  {
+   "id": "score_15000",
+   "name": "Dominant Species",
+   "desc": "Score 15,000 in one run",
+   "stat": "best_score",
+   "target": 15000
+  },
+  {
+   "id": "runs_50",
+   "name": "Many Lineages",
+   "desc": "Play 50 runs",
+   "stat": "runs",
+   "target": 50
+  },
+  {
+   "id": "style",
+   "name": "New Species",
+   "desc": "Buy something in the shop",
+   "stat": "items_bought",
+   "target": 1
+  }
+ ],
  "missions": [
-  {"id": "m_gen3", "desc": "Reach generation {0}", "stat": "generation", "target": 3, "reward": 80, "perRun": true},
-  {"id": "m_gen6", "desc": "Reach generation {0}", "stat": "generation", "target": 6, "reward": 150, "perRun": true},
-  {"id": "m_eat15", "desc": "Eat {0} blobs in one run", "stat": "blobs_eaten", "target": 15, "reward": 80, "perRun": true},
-  {"id": "m_eat60", "desc": "Eat {0} blobs in total", "stat": "blobs_eaten", "target": 60, "reward": 100, "perRun": false},
-  {"id": "m_food150", "desc": "Eat {0} nutrients", "stat": "food", "target": 150, "reward": 60, "perRun": false},
-  {"id": "m_mut4", "desc": "Gain {0} mutations", "stat": "mutations", "target": 4, "reward": 90, "perRun": false},
-  {"id": "m_score1500", "desc": "Score {0} in one run", "stat": "score", "target": 1500, "reward": 90, "perRun": true},
-  {"id": "m_runs5", "desc": "Play {0} runs", "stat": "runs", "target": 5, "reward": 50, "perRun": false}],
+  {
+   "id": "m_gen3",
+   "desc": "Reach generation {0}",
+   "stat": "generation",
+   "target": 3,
+   "reward": 80,
+   "perRun": true
+  },
+  {
+   "id": "m_gen6",
+   "desc": "Reach generation {0}",
+   "stat": "generation",
+   "target": 6,
+   "reward": 150,
+   "perRun": true
+  },
+  {
+   "id": "m_eat15",
+   "desc": "Eat {0} blobs in one run",
+   "stat": "blobs_eaten",
+   "target": 15,
+   "reward": 80,
+   "perRun": true
+  },
+  {
+   "id": "m_eat60",
+   "desc": "Eat {0} blobs in total",
+   "stat": "blobs_eaten",
+   "target": 60,
+   "reward": 100,
+   "perRun": false
+  },
+  {
+   "id": "m_food150",
+   "desc": "Eat {0} nutrients",
+   "stat": "food",
+   "target": 150,
+   "reward": 60,
+   "perRun": false
+  },
+  {
+   "id": "m_mut4",
+   "desc": "Gain {0} mutations",
+   "stat": "mutations",
+   "target": 4,
+   "reward": 90,
+   "perRun": false
+  },
+  {
+   "id": "m_score1500",
+   "desc": "Score {0} in one run",
+   "stat": "score",
+   "target": 1500,
+   "reward": 90,
+   "perRun": true
+  },
+  {
+   "id": "m_runs5",
+   "desc": "Play {0} runs",
+   "stat": "runs",
+   "target": 5,
+   "reward": 50,
+   "perRun": false
+  }
+ ],
  "shop": [
-  {"id": "sp_lime", "slot": "species", "name": "Lime Ooze", "price": 0, "color": "#73F28C"},
-  {"id": "sp_coral", "slot": "species", "name": "Coral", "price": 150, "color": "#FF8A80"},
-  {"id": "sp_sky", "slot": "species", "name": "Sky Jelly", "price": 300, "color": "#7FD3FF"},
-  {"id": "sp_violet", "slot": "species", "name": "Violet Spore", "price": 450, "color": "#B388FF"},
-  {"id": "sp_sun", "slot": "species", "name": "Sunburst", "price": 650, "color": "#FFD54F"},
-  {"id": "sp_ink", "slot": "species", "name": "Ink Blot", "price": 900, "color": "#3A3F58"},
-  {"id": "sp_pearl", "slot": "species", "name": "Pearl", "price": 1300, "color": "#F2F0EA"},
-  {"id": "sp_aurora", "slot": "species", "name": "Aurora", "price": 0, "color": "#7CFFCB", "color2": "#FF7AF5", "premiumOnly": true}],
+  {
+   "id": "sp_lime",
+   "slot": "species",
+   "name": "Lime Ooze",
+   "price": 0,
+   "color": "#73F28C"
+  },
+  {
+   "id": "sp_coral",
+   "slot": "species",
+   "name": "Coral",
+   "price": 150,
+   "color": "#FF8A80"
+  },
+  {
+   "id": "sp_sky",
+   "slot": "species",
+   "name": "Sky Jelly",
+   "price": 300,
+   "color": "#7FD3FF"
+  },
+  {
+   "id": "sp_violet",
+   "slot": "species",
+   "name": "Violet Spore",
+   "price": 450,
+   "color": "#B388FF"
+  },
+  {
+   "id": "sp_sun",
+   "slot": "species",
+   "name": "Sunburst",
+   "price": 650,
+   "color": "#FFD54F"
+  },
+  {
+   "id": "sp_ink",
+   "slot": "species",
+   "name": "Ink Blot",
+   "price": 900,
+   "color": "#3A3F58"
+  },
+  {
+   "id": "sp_pearl",
+   "slot": "species",
+   "name": "Pearl",
+   "price": 1300,
+   "color": "#F2F0EA"
+  },
+  {
+   "id": "sp_aurora",
+   "slot": "species",
+   "name": "Aurora",
+   "price": 0,
+   "color": "#7CFFCB",
+   "color2": "#FF7AF5",
+   "premiumOnly": true
+  }
+ ],
  "remote": [
-  {"key": "darwin_gen_seconds", "value": "70"}, {"key": "darwin_growth_per_gen", "value": "1.6"},
-  {"key": "max_continues", "value": "1"}, {"key": "ads_inter_enabled", "value": "1"}]
+  {
+   "key": "darwin_gen_seconds",
+   "value": "70"
+  },
+  {
+   "key": "darwin_growth_per_gen",
+   "value": "1.6"
+  },
+  {
+   "key": "max_continues",
+   "value": "1"
+  },
+  {
+   "key": "ads_inter_enabled",
+   "value": "1"
+  }
+ ],
+ "iconPath": "Assets/Textures/bg_icon.png"
 }
