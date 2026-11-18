@@ -5,7 +5,7 @@
  "packageName": "com.BatGizmoGames.DarwinsBlobs",
  "versionName": "1.0.0",
  "versionCode": 1,
- "fontResource": "Fonts/Atiba",
+ "fontResource": "BGFonts/Sniglet-ExtraBold",
  "colorBg": "#0B1A14",
  "colorPanel": "#13291F",
  "colorAccent": "#B6F24B",
@@ -279,5 +279,6 @@
    "value": "1"
   }
  ],
- "iconPath": "Assets/Textures/bg_icon.png"
+ "iconPath": "Assets/Textures/bg_icon.png",
+ "fontBodyResource": "BGFonts/FiraSans-SemiBold"
 }
