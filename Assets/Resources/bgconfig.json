@@ -272,15 +272,15 @@
   },
   {
    "key": "darwin_prey_speed_mult",
-   "value": "0.68"
+   "value": "0.52"
   },
   {
    "key": "darwin_prey_detect",
-   "value": "0.45"
+   "value": "0.40"
   },
   {
    "key": "darwin_prey_flee_time",
-   "value": "1.8"
+   "value": "1.1"
   },
   {
    "key": "max_continues",

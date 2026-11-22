@@ -26,3 +26,8 @@ mut_camo	Camouflage	Camuflaje	Camuflagem	Camouflage	Tarnung
 mutd_camo	Predators notice you later	Los depredadores te ven tarde	Predadores te notam depois	Les prédateurs te remarquent plus tard	Räuber bemerken dich später
 mut_magnet	Chemotaxis	Quimiotaxis	Quimiotaxia	Chimiotaxie	Chemotaxis
 mutd_magnet	Food drifts toward you	La comida se acerca	A comida vem até você	La nourriture vient à toi	Futter treibt zu dir
+tut_dar_swim	Drag to swim!	¡Arrastra para nadar!	Arraste para nadar!	Glisse pour nager !	Zieh zum Schwimmen!
+tut_dar_eat	Eat green blobs!	¡Come blobs verdes!	Coma blobs verdes!	Mange les blobs verts !	Friss grüne Blobs!
+tut_dar_avoid	Flee red blobs!	¡Huye de los blobs rojos!	Fuja dos blobs vermelhos!	Fuis les blobs rouges !	Flieh vor roten Blobs!
+tut_dar_grow	Fill bar to evolve!	¡Llena la barra para evolucionar!	Encha a barra para evoluir!	Remplis la barre pour évoluer !	Füll den Balken zur Entwicklung!
+tut_dar_mutate	Choose your next mutation!	¡Elige tu siguiente mutación!	Escolha sua próxima mutação!	Choisis ta prochaine mutation !	Wähle deine nächste Mutation!
