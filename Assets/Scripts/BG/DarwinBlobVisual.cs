@@ -26,7 +26,8 @@ public sealed class DarwinBlobVisual : MonoBehaviour
         if (jelly) return;
         var shader = Resources.Load<Shader>("DarwinJelly");
         jelly = new Material(shader ? shader : Shader.Find("Universal Render Pipeline/Lit")) { name = "Darwin jelly membrane" };
-        white = Solid("Pearl eyes", new Color(.88f, 1f, .94f));
+        white = new Material(Resources.Load<Shader>("BGShaders/BGSculpted")) { name = "Pearl eyes", enableInstancing = true };
+        white.SetColor("_BaseColor", new Color(.88f, 1f, .94f)); white.SetFloat("_Smoothness", .68f);
         ink = Solid("Deep teal pupils", new Color(.012f, .055f, .07f));
         shine = Solid("Eye glints", Color.white);
         wake = BGShaders.Unlit(null, Color.white); wake.name = "Thin translucent wake"; wake.renderQueue = 1985;

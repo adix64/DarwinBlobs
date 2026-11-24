@@ -38,16 +38,20 @@ Shader "Darwin/JellyMembrane"
             half4 frag(V i) : SV_Target
             {
                 float3 n=normalize(i.normal), view=SafeNormalize(GetCameraPositionWS()-i.world);
-                float rim=pow(1-saturate(dot(n,view)),2.1);
-                float diffuse=saturate(dot(n,normalize(float3(-.5,1,.35))));
-                float3 halfDir=normalize(view+normalize(float3(-.45,1,.45)));
-                float gloss=pow(saturate(dot(n,halfDir)),65)*.66;
+                float rim=pow(1-saturate(dot(n,view)),2.4);
+                float3 key=normalize(float3(-.6,.85,-.4));
+                float diffuse=smoothstep(-.12,.85,dot(n,key));
+                float3 halfDir=normalize(view+key);
+                float gloss=pow(saturate(dot(n,halfDir)),74)*.72;
+                float back=saturate(dot(n,-key));
                 float radial=length(i.local.xz-float2(.02,-.12));
                 float nucleus=exp(-radial*radial*42)*saturate(n.y)*.55;
                 float cells=pow(saturate(sin(i.local.x*37+_Phase)*sin(i.local.z*31-_Phase)),12)*.1;
-                half3 base=_Color.rgb*(.28+diffuse*.61);
-                base+=_Color.rgb*(rim*.58+nucleus+cells);
-                base+=half3(.65,1,.88)*(rim*.16+gloss);
+                half3 base=_Color.rgb*lerp(half3(.13,.25,.3),half3(.92,1,.81),diffuse);
+                base+=_Color.rgb*(nucleus+cells+rim*.24);
+                // Cool transmitted edge opposes the warm key; broad dark sides retain volume.
+                base+=half3(.24,.83,1)*rim*(.2+back*.6);
+                base+=half3(.88,1,.87)*gloss;
                 base=lerp(base,base+half3(.18,.28,.09),_Gulp*.22);
                 return half4(base,1);
             }

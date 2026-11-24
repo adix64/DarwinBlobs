@@ -93,8 +93,9 @@ public class DarwinGame : BGGame
         while (roots.Count < 30 && npcTemplate) roots.Add(Instantiate(npcTemplate).transform);
         foreach (var t in roots) npcs.Add(MakeB(t, 1f));
         RenderSettings.ambientLight = new Color(0.45f, 0.5f, 0.55f);
-        foodMat = BGShaders.Unlit(null, new Color(.6f, 1f, .78f));
-        foodMat.renderQueue = 2002; foodMat.SetFloat("_ZWrite", 1);
+        foodMat = new Material(Resources.Load<Shader>("BGShaders/BGSculpted")) { name = "Bioluminescent pearl food", enableInstancing = true };
+        foodMat.SetColor("_BaseColor", new Color(.6f, 1f, .78f)); foodMat.SetFloat("_Smoothness", .7f);
+        foodMat.renderQueue = 2002;
         for (int i = 0; i < FoodCount; i++)
         {
             var f = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(f.GetComponent<Collider>());
@@ -172,7 +173,7 @@ public class DarwinGame : BGGame
                 // Base dark cell colour, slightly varied by cell
                 Color cellColor = new Color(.008f, .018f, .038f) + darkBase * (.025f + cellNoise * .045f);
                 // Bioluminescent edge glow
-                Color glowColor = edgeGlow * (edge * .42f + softEdge * .13f);
+                Color glowColor = edgeGlow * (edge * .28f + softEdge * .09f);
                 // Centre light
                 Color centreColor = Color.Lerp(edgeGlow, new Color(.55f, 1f, .85f), .4f) * centre * .17f;
                 Color final = cellColor + glowColor + centreColor;
@@ -301,7 +302,7 @@ public class DarwinGame : BGGame
         var half = ViewHalf; float ang = URandom.value * Mathf.PI * 2; float d = anywhere ? Mathf.Sqrt(URandom.Range(.01f, 1.4f)) : URandom.Range(1.1f, 1.5f);
         food[i].position = player.t.position + new Vector3(Mathf.Cos(ang) * half.x * d, 0, Mathf.Sin(ang) * half.y * d);
         food[i].gameObject.SetActive(true);
-        var mr = food[i].GetComponent<MeshRenderer>(); mpb.Clear(); mpb.SetColor("_Color", foodCol[i]); mr.SetPropertyBlock(mpb);
+        var mr = food[i].GetComponent<MeshRenderer>(); mpb.Clear(); mpb.SetColor("_BaseColor", foodCol[i]); mr.SetPropertyBlock(mpb);
     }
 
     // ============================================================ FLOW
