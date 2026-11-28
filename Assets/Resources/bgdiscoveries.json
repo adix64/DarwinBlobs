@@ -1,0 +1,117 @@
+{
+  "title": "Field Notes of a Tiny Survivor",
+  "intro": "Every meal writes a new branch of your family tree.",
+  "milestones": [
+    {
+      "id": "first_food",
+      "title": "The Shallows Stir",
+      "tease": "Eat 3 nutrients; a tiny life leaves a trace.",
+      "quote": "An ocean begins with one hungry speck.",
+      "stat": "food",
+      "target": 3,
+      "rewardCoins": 15,
+      "rewardItemId": "",
+      "rewardLabel": "15 DNA",
+      "artIndex": 0
+    },
+    {
+      "id": "first_prey",
+      "title": "A Mouthful of Courage",
+      "tease": "Eat one smaller blob to discover Coral.",
+      "quote": "Small does not mean harmless.",
+      "stat": "blobs_eaten",
+      "target": 1,
+      "rewardCoins": 0,
+      "rewardItemId": "sp_coral",
+      "rewardLabel": "Coral",
+      "artIndex": 1
+    },
+    {
+      "id": "first_evolution",
+      "title": "Tomorrow Has Fins",
+      "tease": "Evolve once; the next generation is listening.",
+      "quote": "Survival is a letter sent forward.",
+      "stat": "evolutions",
+      "target": 1,
+      "rewardCoins": 40,
+      "rewardItemId": "",
+      "rewardLabel": "40 DNA",
+      "artIndex": 2
+    },
+    {
+      "id": "branching",
+      "title": "A Different Kind of Hungry",
+      "tease": "Choose 3 mutations across your lineages.",
+      "quote": "Nature keeps no single recipe.",
+      "stat": "mutations",
+      "target": 3,
+      "rewardCoins": 60,
+      "rewardItemId": "",
+      "rewardLabel": "60 DNA",
+      "artIndex": 3
+    },
+    {
+      "id": "garden",
+      "title": "The Living Garden",
+      "tease": "Eat 120 nutrients; small meals add up.",
+      "quote": "Even giants owe a debt to crumbs.",
+      "stat": "food",
+      "target": 120,
+      "rewardCoins": 90,
+      "rewardItemId": "",
+      "rewardLabel": "90 DNA",
+      "artIndex": 4
+    },
+    {
+      "id": "blue_lineage",
+      "title": "Beyond the Green Water",
+      "tease": "Reach generation 4 to discover Sky Jelly.",
+      "quote": "Your ancestors never saw this colour.",
+      "stat": "best_generation",
+      "target": 4,
+      "rewardCoins": 0,
+      "rewardItemId": "sp_sky",
+      "rewardLabel": "Sky Jelly",
+      "artIndex": 5
+    },
+    {
+      "id": "food_web",
+      "title": "Threads in the Food Web",
+      "tease": "Eat 40 blobs across your lineages.",
+      "quote": "Every hunter was somebody's breakfast.",
+      "stat": "blobs_eaten",
+      "target": 40,
+      "rewardCoins": 120,
+      "rewardItemId": "",
+      "rewardLabel": "120 DNA",
+      "artIndex": 6
+    },
+    {
+      "id": "many_futures",
+      "title": "A Pocketful of Futures",
+      "tease": "Choose 12 mutations; keep evolution curious.",
+      "quote": "The family tree has room to wander.",
+      "stat": "mutations",
+      "target": 12,
+      "rewardCoins": 180,
+      "rewardItemId": "",
+      "rewardLabel": "180 DNA",
+      "artIndex": 7
+    }
+  ],
+  "achievementQuotes": [
+    "A first tomorrow is still a revolution.",
+    "Survival learns a new shape.",
+    "The smallest ancestor casts a long shadow.",
+    "An ocean remembers its stubborn ones.",
+    "Courage fits inside a single gulp.",
+    "A hundred meals make a hunter.",
+    "Hunger has drawn a very long map.",
+    "The garden grows its gardener.",
+    "Every mutation is nature asking what if.",
+    "A thriving speck can change the current.",
+    "Dominance is borrowed from the next predator.",
+    "Extinction never erased your curiosity.",
+    "A new colour is another way to belong."
+  ]
+}

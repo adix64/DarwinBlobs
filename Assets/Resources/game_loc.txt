@@ -1,4 +1,51 @@
 # key	en	es	pt	fr	de
+discovery_title	Field Notes of a Tiny Survivor	Notas de una célula	Notas de uma célula	Notes d'un petit survivant	Notizen der Urzelle
+discovery_intro	Every meal writes a new branch of your family tree.	Cada comida abre una rama de tu linaje.	Cada refeição abre um ramo da sua linhagem.	Chaque repas ouvre une branche de ta lignée.	Jede Mahlzeit schreibt einen neuen Ast deines Stammbaums.
+disc_first_food_title	The Shallows Stir	Despiertan las aguas	As águas despertam	Les eaux s'éveillent	Das Flachwasser erwacht
+disc_first_food_tease	Eat 3 nutrients; a tiny life leaves a trace.	Come 3 nutrientes y deja tu huella.	Coma 3 nutrientes e deixe sua marca.	Mange 3 nutriments pour laisser une trace.	Friss 3 Nährstoffe und hinterlasse eine Spur.
+disc_first_food_quote	An ocean begins with one hungry speck.	Un océano empieza con una mota hambrienta.	Um oceano começa com um pontinho faminto.	Un océan commence par un point affamé.	Ein Ozean beginnt mit einem hungrigen Pünktchen.
+disc_first_food_reward	15 DNA	15 DNA	15 DNA	15 DNA	15 DNA
+disc_first_prey_title	A Mouthful of Courage	Un bocado de valor	Um bocado de coragem	Une bouchée de courage	Ein Bissen Mut
+disc_first_prey_tease	Eat one smaller blob to discover Coral.	Come un blob menor y descubre Coral.	Coma um blob menor e descubra Coral.	Mange un petit blob pour découvrir Corail.	Friss einen kleineren Blob und entdecke Koralle.
+disc_first_prey_quote	Small does not mean harmless.	Pequeño no significa inofensivo.	Pequeno não significa inofensivo.	Petit ne veut pas dire inoffensif.	Klein bedeutet nicht harmlos.
+disc_first_prey_reward	Coral	Cosmético: Coral	Cosmético: Coral	Apparence : Coral	Stil: Coral
+disc_first_evolution_title	Tomorrow Has Fins	Mañana tiene aletas	O amanhã tem nadadeiras	Demain a des nageoires	Morgen hat Flossen
+disc_first_evolution_tease	Evolve once; the next generation is listening.	Evoluciona una vez; tu descendencia espera.	Evolua uma vez; a próxima geração espera.	Évolue une fois ; la relève attend.	Entwickle dich einmal; die nächste Generation wartet.
+disc_first_evolution_quote	Survival is a letter sent forward.	Sobrevivir es escribir al futuro.	Sobreviver é escrever para o futuro.	Survivre, c'est écrire au futur.	Überleben ist ein Brief an die Zukunft.
+disc_first_evolution_reward	40 DNA	40 DNA	40 DNA	40 DNA	40 DNA
+disc_branching_title	A Different Kind of Hungry	Otra forma de hambre	Outro tipo de fome	Une autre faim	Eine andere Art Hunger
+disc_branching_tease	Choose 3 mutations across your lineages.	Elige 3 mutaciones entre tus linajes.	Escolha 3 mutações entre suas linhagens.	Choisis 3 mutations au fil des lignées.	Wähle über deine Linien hinweg 3 Mutationen.
+disc_branching_quote	Nature keeps no single recipe.	La naturaleza no tiene una sola receta.	A natureza não usa uma única receita.	La nature n'a pas qu'une recette.	Die Natur kennt mehr als ein Rezept.
+disc_branching_reward	60 DNA	60 DNA	60 DNA	60 DNA	60 DNA
+disc_garden_title	The Living Garden	El jardín viviente	O jardim vivo	Le jardin vivant	Der lebende Garten
+disc_garden_tease	Eat 120 nutrients; small meals add up.	Come 120 nutrientes; todo bocado cuenta.	Coma 120 nutrientes; cada bocado conta.	Mange 120 nutriments ; chaque bouchée compte.	Friss 120 Nährstoffe; jeder Bissen zählt.
+disc_garden_quote	Even giants owe a debt to crumbs.	Hasta los gigantes deben algo a las migas.	Até gigantes devem algo às migalhas.	Même les géants doivent tout aux miettes.	Auch Riesen verdanken den Krümeln etwas.
+disc_garden_reward	90 DNA	90 DNA	90 DNA	90 DNA	90 DNA
+disc_blue_lineage_title	Beyond the Green Water	Más allá del agua verde	Além da água verde	Au-delà des eaux vertes	Jenseits des grünen Wassers
+disc_blue_lineage_tease	Reach generation 4 to discover Sky Jelly.	Llega a la generación 4 y descubre Sky Jelly.	Chegue à geração 4 e descubra Sky Jelly.	Atteins la génération 4 pour découvrir Sky Jelly.	Erreiche Generation 4 und entdecke Sky Jelly.
+disc_blue_lineage_quote	Your ancestors never saw this colour.	Tus ancestros nunca vieron este color.	Seus ancestrais nunca viram esta cor.	Tes ancêtres n'ont jamais vu cette couleur.	Deine Vorfahren sahen diese Farbe nie.
+disc_blue_lineage_reward	Sky Jelly	Cosmético: Sky Jelly	Cosmético: Sky Jelly	Apparence : Sky Jelly	Stil: Sky Jelly
+disc_food_web_title	Threads in the Food Web	Hilos de la cadena	Fios da cadeia	Les fils du vivant	Fäden im Nahrungsnetz
+disc_food_web_tease	Eat 40 blobs across your lineages.	Come 40 blobs entre tus linajes.	Coma 40 blobs entre suas linhagens.	Mange 40 blobs au fil des lignées.	Friss über deine Linien hinweg 40 Blobs.
+disc_food_web_quote	Every hunter was somebody's breakfast.	Todo cazador fue desayuno de alguien.	Todo caçador já foi o café de alguém.	Tout chasseur fut le repas d'un autre.	Jeder Jäger war einmal jemandes Frühstück.
+disc_food_web_reward	120 DNA	120 DNA	120 DNA	120 DNA	120 DNA
+disc_many_futures_title	A Pocketful of Futures	Un puñado de futuros	Um punhado de futuros	Une poignée d'avenirs	Eine Tasche voller Zukunft
+disc_many_futures_tease	Choose 12 mutations; keep evolution curious.	Elige 12 mutaciones y sigue explorando.	Escolha 12 mutações e continue explorando.	Choisis 12 mutations et reste curieux.	Wähle 12 Mutationen und bleibe neugierig.
+disc_many_futures_quote	The family tree has room to wander.	El árbol familiar aún puede ramificarse.	A árvore da família ainda pode crescer.	L'arbre familial peut encore s'étendre.	Der Stammbaum hat noch Platz zum Wachsen.
+disc_many_futures_reward	180 DNA	180 DNA	180 DNA	180 DNA	180 DNA
+achq_gen_2	A first tomorrow is still a revolution.
+achq_gen_5	Survival learns a new shape.
+achq_gen_10	The smallest ancestor casts a long shadow.
+achq_gen_15	An ocean remembers its stubborn ones.
+achq_eat_1	Courage fits inside a single gulp.
+achq_eat_200	A hundred meals make a hunter.
+achq_eat_2000	Hunger has drawn a very long map.
+achq_food_1000	The garden grows its gardener.
+achq_mut_25	Every mutation is nature asking what if.
+achq_score_3000	A thriving speck can change the current.
+achq_score_15000	Dominance is borrowed from the next predator.
+achq_runs_50	Extinction never erased your curiosity.
+achq_style	A new colour is another way to belong.
 title	DARWIN'S BLOBS	DARWIN'S BLOBS	DARWIN'S BLOBS	DARWIN'S BLOBS	DARWIN'S BLOBS
 tagline	Eat. Evolve. Survive.	Come. Evoluciona. Sobrevive.	Coma. Evolua. Sobreviva.	Mange. Évolue. Survis.	Fressen. Entwickeln. Überleben.
 extinct	EXTINCT!	¡EXTINTO!	EXTINTO!	ÉTEINT !	AUSGESTORBEN!
