@@ -60,17 +60,17 @@ spiked	SPIKED!	¡PINCHADO!	ESPETADO!	PIQUÉ !	GESTOCHEN!
 eaten	EATEN!	¡DEVORADO!	DEVORADO!	DÉVORÉ !	GEFRESSEN!
 starved	STARVED!	¡HAMBRUNA!	FAMINTO!	AFFAMÉ !	VERHUNGERT!
 mut_flagella	Flagella	Flagelos	Flagelos	Flagelles	Geißeln
-mutd_flagella	+15% swim speed	+15% velocidad	+15% velocidade	+15% vitesse	+15% Tempo
+mutd_flagella	Swim faster. Cut across currents.	Nada más rápido. Cruza corrientes.	Nade mais rápido. Cruze correntes.	Nage vite. Traverse les courants.	Schwimme schneller. Quere Strömungen.
 mut_mouth	Big Mouth	Bocaza	Bocão	Grande bouche	Großes Maul
 mutd_mouth	Eat blobs closer to your size	Come blobs casi de tu tamaño	Coma blobs quase do seu tamanho	Mange des blobs presque de ta taille	Friss fast gleich große Blobs
 mut_spikes	Spikes	Púas	Espinhos	Épines	Stacheln
-mutd_spikes	Survive one bite per generation	Sobrevive a un mordisco por generación	Sobreviva a uma mordida por geração	Survis à une morsure par génération	Überlebe einen Biss pro Generation
+mutd_spikes	Repel bites. One charge per level.	Repele mordiscos. Una carga por nivel.	Repila mordidas. Uma carga por nível.	Repousse les morsures. Une charge par niveau.	Wehre Bisse ab. Eine Ladung je Stufe.
 mut_dash	Jet Dash	Impulso	Jato	Propulsion	Düsensprint
 mutd_dash	Tap to dash (shorter cooldown per level)	Toca para impulsarte	Toque para disparar	Tape pour foncer	Tippen zum Sprinten
 mut_metab	Metabolism	Metabolismo	Metabolismo	Métabolisme	Stoffwechsel
 mutd_metab	+30% growth from food	+30% crecimiento con comida	+30% crescimento	+30% croissance	+30% Wachstum
 mut_camo	Camouflage	Camuflaje	Camuflagem	Camouflage	Tarnung
-mutd_camo	Predators notice you later	Los depredadores te ven tarde	Predadores te notam depois	Les prédateurs te remarquent plus tard	Räuber bemerken dich später
+mutd_camo	Hunters notice later. Stay still to hide.	Te ven tarde. Quédate quieto para ocultarte.	Notam depois. Fique imóvel para se ocultar.	Reste immobile pour mieux te cacher.	Jäger sehen dich später. Stillhalten tarnt.
 mut_magnet	Chemotaxis	Quimiotaxis	Quimiotaxia	Chimiotaxie	Chemotaxis
 mutd_magnet	Food drifts toward you	La comida se acerca	A comida vem até você	La nourriture vient à toi	Futter treibt zu dir
 tut_dar_swim	Drag to swim!	¡Arrastra para nadar!	Arraste para nadar!	Glisse pour nager !	Zieh zum Schwimmen!
@@ -78,3 +78,28 @@ tut_dar_eat	Eat green blobs!	¡Come blobs verdes!	Coma blobs verdes!	Mange les b
 tut_dar_avoid	Flee red blobs!	¡Huye de los blobs rojos!	Fuja dos blobs vermelhos!	Fuis les blobs rouges !	Flieh vor roten Blobs!
 tut_dar_grow	Fill bar to evolve!	¡Llena la barra para evolucionar!	Encha a barra para evoluir!	Remplis la barre pour évoluer !	Füll den Balken zur Entwicklung!
 tut_dar_mutate	Choose your next mutation!	¡Elige tu siguiente mutación!	Escolha sua próxima mutação!	Choisis ta prochaine mutation !	Wähle deine nächste Mutation!
+
+eco_nursery	THE GLASS NURSERY	LA GUARDERÍA DE CRISTAL	O BERÇÁRIO DE VIDRO	LA NURSERIE DE VERRE	DIE GLAS-KINDERSTUBE
+eco_bloom	LANTERN BLOOM	FLORACIÓN LUMINOSA	FLORAÇÃO LUMINOSA	FLORAISON LUMINEUSE	LEUCHTENDE BLÜTE
+eco_current	THE SLIPSTREAM	LA CORRIENTE	A CORRENTE	LE COURANT	DIE STRÖMUNG
+eco_hunters	THE AMBUSH GARDEN	EL JARDÍN DE EMBOSCADAS	O JARDIM DAS EMBOSCADAS	LE JARDIN DES EMBUSCADES	DER LAUER-GARTEN
+eco_shoal	THE GREAT MIGRATION	LA GRAN MIGRACIÓN	A GRANDE MIGRAÇÃO	LA GRANDE MIGRATION	DIE GROSSE WANDERUNG
+eco_refuge	TWILIGHT REFUGE	REFUGIO CREPUSCULAR	REFÚGIO CREPUSCULAR	REFUGE DU CRÉPUSCULE	ZUFLUCHT IM ZWIELICHT
+ecoh_nursery	Eat green. Flee red. Follow your curiosity.	Come verde. Huye del rojo. Explora.	Coma verde. Fuja do vermelho. Explore.	Mange vert. Fuis rouge. Explore.	Friss Grün. Flieh vor Rot. Erkunde.
+ecoh_bloom	Rich feeding patches attract hungry neighbours.	Las zonas ricas atraen vecinos hambrientos.	Áreas fartas atraem vizinhos famintos.	Les zones riches attirent les voisins affamés.	Reiche Futterplätze locken hungrige Nachbarn.
+ecoh_current	Ride the current. Cross it to escape.	Sigue la corriente. Crúzala para huir.	Siga a corrente. Cruze para escapar.	Suis le courant. Traverse pour fuir.	Nutze die Strömung. Quere sie zur Flucht.
+ecoh_hunters	Amber hunters wind up, then strike straight.	Los cazadores ámbar avisan y atacan recto.	Caçadores âmbar avisam e atacam em linha.	Les chasseurs ambrés chargent en ligne droite.	Bernsteinjäger warnen, dann stoßen sie gerade zu.
+ecoh_shoal	Split the shoal. Catch the stragglers.	Divide el banco. Atrapa a los rezagados.	Divida o cardume. Pegue os atrasados.	Divise le banc. Attrape les retardataires.	Teile den Schwarm. Fang die Nachzügler.
+ecoh_refuge	Still hunters guard rich feeding grounds.	Cazadores quietos vigilan la comida.	Caçadores imóveis guardam comida farta.	Des chasseurs immobiles gardent les repas.	Lauernde Jäger bewachen reiche Futterplätze.
+eco_next	NEXT	DESPUÉS	A SEGUIR	ENSUITE	ALS NÄCHSTES
+eco_cyst_hint	Golden cyst: growth + breathing room	Quiste dorado: crecimiento + respiro	Cisto dourado: crescimento + respiro	Kyste doré : croissance + répit	Goldene Zyste: Wachstum + Atempause
+eco_cyst	ANCIENT CYST  +7s	QUISTE ANTIGUO  +7s	CISTO ANTIGO  +7s	KYSTE ANCIEN  +7s	URALTE ZYSTE  +7s
+eco_dash	DASH	IMPULSO	JATO	ÉLAN	SPRINT
+
+eco_adapt	ADAPT	ADÁPTATE	ADAPTE-SE	ADAPTE-TOI	ANPASSEN
+eco_ready	Adapted! Fill the growth bar to evolve.	¡Adaptado! Llena la barra para evolucionar.	Adaptado! Encha a barra para evoluir.	Adapté ! Remplis la barre pour évoluer.	Angepasst! Fülle den Balken zur Entwicklung.
+eco_goal_bloom	Forage the bloom: {0}/7 nutrients, or a cyst	Busca alimento: {0}/7 nutrientes, o un quiste	Explore: {0}/7 nutrientes, ou um cisto	Récolte : {0}/7 nutriments, ou un kyste	Sammle: {0}/7 Nährstoffe oder eine Zyste
+eco_goal_current	Ride a current: {0}/4 seconds	Sigue la corriente: {0}/4 segundos	Siga a corrente: {0}/4 segundos	Suis le courant : {0}/4 secondes	Nutze die Strömung: {0}/4 Sekunden
+eco_goal_hunter	Outsmart a hunter: dodge its strike or eat it	Burla al cazador: esquiva su ataque o cómelo	Supere um caçador: desvie ou coma-o	Déjoue un chasseur : esquive ou mange-le	Überliste einen Jäger: weiche aus oder friss ihn
+eco_goal_shoal	Catch shoal stragglers: {0}/3	Atrapa rezagados: {0}/3	Pegue os atrasados: {0}/3	Attrape les retardataires : {0}/3	Fang Nachzügler: {0}/3
+eco_goal_refuge	Find and eat a golden ancient cyst	Busca y come un quiste dorado	Encontre e coma um cisto dourado	Trouve et mange un kyste doré	Finde und friss eine goldene Zyste

@@ -9,8 +9,10 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.Rendering;
+using UnityEngine.EventSystems;
 
-public class DarwinGame : BGGame
+public partial class DarwinGame : BGGame
 {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Hook() { SceneManager.sceneLoaded += (s, m) => { if (s.name == "MainScene" && FindAnyObjectByType<DarwinGame>() == null) new GameObject("DarwinGame").AddComponent<DarwinGame>(); }; }
@@ -19,8 +21,10 @@ public class DarwinGame : BGGame
     {
         public Transform t; public float size; public Vector3 vel, wander; public float wanderT;
         public Renderer body; public TrailRenderer trail; public DarwinBlobVisual visual;
-        public bool alive; public Color col; public float fleeDur, fleeRest;
+        public bool alive, formidable; public Color col; public float fleeDur, fleeRest;
         public B swallowedBy; public Vector3 biteStart; public float biteAge, biteSize;
+        public int id, species, huntState; public float brainT, stateT;
+        public Vector3 desired, strikeDir; public float swimMult;
     }
     class Mut { public string id, icon, name, desc; public int lv, max; }
     readonly List<Mut> muts = new List<Mut>
@@ -38,6 +42,7 @@ public class DarwinGame : BGGame
     B player; readonly List<B> npcs = new List<B>(); readonly List<Transform> food = new List<Transform>(); readonly List<Color> foodCol = new List<Color>();
     GameObject npcTemplate; Material foodMat; Camera cam; MaterialPropertyBlock mpb; Color playerColor;
     bool playing, choosing; int gen, eaten, foodEaten, spikesLeft, gen1EatenAtEnd; float genT, genLen, targetSize, startSize, dashCd, dashT, camH;
+    int worldEpoch;
     TextMeshProUGUI genLabel, sizeLabel, scoreT, coinsT; Image growBar, timeBar; Button dashBtn; RectTransform cardLayer;
     Vector2 origin; bool drag; Vector3 inputDir;
     float runAge; int worldSeed; B tutorialPredator; float avoidStartDistance;
@@ -47,22 +52,42 @@ public class DarwinGame : BGGame
     public int DiagnosticEaten => eaten;
     public int DiagnosticGen1Eaten => gen1EatenAtEnd;
     public bool DiagnosticPlaying => playing;
-    public bool DiagnosticFinite => float.IsFinite(player.t.position.x) && float.IsFinite(player.t.position.z) && float.IsFinite(player.size);
+    public bool DiagnosticFinite
+    {
+        get
+        {
+            if (!Finite(player)) return false;
+            foreach (var n in npcs) if (!Finite(n)) return false;
+            foreach (var f in food) if (!float.IsFinite(f.position.x) || !float.IsFinite(f.position.z)) return false;
+            return true;
+        }
+    }
+    static bool Finite(B b) => b != null && float.IsFinite(b.t.position.x) && float.IsFinite(b.t.position.z) && float.IsFinite(b.size) && float.IsFinite(b.vel.sqrMagnitude);
 
-    // ---- background ----
-    VoronoiBg[] bgLayers;
-    class VoronoiBg { public Transform quad; public Material mat; public float parallax; public float scrollX; public Vector2 seedOffset; }
-    static readonly Color[][] GenPalettes = {
-        new[]{ new Color(0.0f,0.55f,0.45f), new Color(0.0f,0.35f,0.3f) },   // gen 1: teal
-        new[]{ new Color(0.1f,0.2f,0.6f),   new Color(0.05f,0.1f,0.4f) },   // gen 2: blue
-        new[]{ new Color(0.5f,0.1f,0.6f),   new Color(0.3f,0.05f,0.4f) },   // gen 3: purple
-        new[]{ new Color(0.6f,0.4f,0.0f),   new Color(0.4f,0.2f,0.0f) },    // gen 4: amber
-        new[]{ new Color(0.6f,0.0f,0.1f),   new Color(0.4f,0.0f,0.1f) },    // gen 5: crimson
-        new[]{ new Color(0.0f,0.4f,0.6f),   new Color(0.0f,0.2f,0.4f) },    // gen 6: cyan
-        new[]{ new Color(0.0f,0.6f,0.1f),   new Color(0.0f,0.4f,0.05f) },   // gen 7: green
-        new[]{ new Color(0.5f,0.5f,0.0f),   new Color(0.3f,0.3f,0.0f) },    // gen 8: chartreuse
-        new[]{ new Color(0.1f,0.1f,0.6f),   new Color(0.05f,0.05f,0.3f) },  // gen 9+: deep blue
-    };
+    // One opaque, animated microscope pass. All gameplay positions remain in the water plane.
+    DarwinMicrocosm microcosm;
+    int habitat, encounterMask, hunterTells, hunterLunges, bloomCollected, bloomSerial;
+    float genAge, thinkClock, hudClock, foodChainClock, lineageScale = 1f, graceT, cystT;
+    Vector3 bloomCenter, currentDir;
+    bool bloomActive;
+    int genFoodStart, shoalMeals, evadedLunges; float currentRide;
+    TextMeshProUGUI habitatLabel, ecologyLabel;
+    SpriteRenderer cystHalo;
+    readonly Matrix4x4[] foodMatrices = new Matrix4x4[FoodCount];
+    readonly Vector4[] foodColors = new Vector4[FoodCount];
+    MaterialPropertyBlock foodBlock;
+    Mesh nutrientMesh;
+    string cachedGenText;
+    int cachedScore = -1, cachedCoins = -1;
+    const int CystIndex = FoodCount - 1;
+    public int DiagnosticEncounter => habitat;
+    public int DiagnosticEncounterMask => encounterMask;
+    public int DiagnosticHunterTells => hunterTells;
+    public int DiagnosticHunterLunges => hunterLunges;
+    public int DiagnosticBloomCollected => bloomCollected;
+    public float DiagnosticCurrentStrength => CurrentAt(player.t.position).magnitude;
+    public bool DiagnosticChoosing => choosing;
+    public DarwinBlobVisual DiagnosticPlayerVisual => player.visual;
 
     // ---- tutorial ----
     BGTutorialFlow flow;
@@ -93,147 +118,27 @@ public class DarwinGame : BGGame
         while (roots.Count < 30 && npcTemplate) roots.Add(Instantiate(npcTemplate).transform);
         foreach (var t in roots) npcs.Add(MakeB(t, 1f));
         RenderSettings.ambientLight = new Color(0.45f, 0.5f, 0.55f);
-        foodMat = new Material(Resources.Load<Shader>("BGShaders/BGSculpted")) { name = "Bioluminescent pearl food", enableInstancing = true };
-        foodMat.SetColor("_BaseColor", new Color(.6f, 1f, .78f)); foodMat.SetFloat("_Smoothness", .7f);
-        foodMat.renderQueue = 2002;
+        foodMat = new Material(Resources.Load<Material>("DarwinNutrients")) { name = "Instanced nutrient organelles", enableInstancing = true };
+        foodBlock = new MaterialPropertyBlock(); nutrientMesh = MakeNutrientMesh();
         for (int i = 0; i < FoodCount; i++)
         {
-            var f = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(f.GetComponent<Collider>());
-            if (foodMat) f.GetComponent<MeshRenderer>().sharedMaterial = foodMat;
+            var f = new GameObject("Nutrient " + i);
             f.transform.localScale = Vector3.one * 0.22f; food.Add(f.transform); foodCol.Add(Color.HSVToRGB(URandom.Range(0.1f, 0.55f), 0.6f, 1f));
         }
         var halo = new GameObject("Halo"); halo.transform.SetParent(player.t, false); halo.transform.localPosition = new Vector3(0, -0.32f, 0); halo.transform.localRotation = Quaternion.Euler(90, 0, 0);
         haloSr = halo.AddComponent<SpriteRenderer>(); haloSr.sprite = BGUI.Sprite("ring"); haloSr.color = new Color(1, 1, 1, 0.5f); halo.transform.localScale = Vector3.one * 1.9f;
-        BuildVoronoiBg();
+        var cyst = new GameObject("Golden cyst beacon"); cyst.transform.rotation = Quaternion.Euler(90, 0, 0);
+        cystHalo = cyst.AddComponent<SpriteRenderer>(); cystHalo.sprite = BGUI.Sprite("ring"); cystHalo.color = new Color(1f, .8f, .25f, .65f);
+        microcosm = DarwinMicrocosm.Attach(cam, player.t);
         ApplyCosmetics();
         ResetWorld(1f);
         BGShell.Create(this);
     }
 
-    // ============================================================ VORONOI BACKGROUND
-    void BuildVoronoiBg()
-    {
-        bgLayers = new VoronoiBg[3];
-        float[] parallaxRates = { 0.08f, 0.25f, 0.48f };
-        float[] scales = { 8f, 6f, 4f };
-        float[] brightness = { 1f, .8f, .7f };
-        int[] texSizes = { 384, 256, 192 };
-        for (int i = 0; i < 3; i++)
-        {
-            var l = new VoronoiBg();
-            l.parallax = parallaxRates[i];
-            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Destroy(go.GetComponent<Collider>());
-            go.name = "VoronoiBg_" + i;
-            l.quad = go.transform;
-            var mr = go.GetComponent<MeshRenderer>();
-            // Geometry masks are generated once. Changing generations only changes uniforms;
-            // rebaking hundreds of thousands of Worley samples here used to hitch evolution.
-            var tex = MakeVoronoiTex(texSizes[i], scales[i], i * 100, brightness[i], new[] { new Color(.55f, .55f, .55f), new Color(.35f, .35f, .35f) });
-            var mat = BGShaders.Unlit(tex, Color.white);
-            // renderQueue < 2000 (Geometry) so it draws behind blobs
-            mat.renderQueue = 1500 + i * 10;
-            if (i == 0) { mat.SetFloat("_ZWrite", 1); mat.SetFloat("_SrcBlend", 1); mat.SetFloat("_DstBlend", 0); }
-            mr.sharedMaterial = mat;
-            l.mat = mat;
-            var tint = GenPalettes[0][0] / .55f; tint.a = 1; mat.color = tint;
-            // Top-down game: camera is above (high y), quads lie flat on the xz plane below the blobs
-            // Quad faces up by default, rotate to lie flat
-            go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            float yDepth = player.t.position.y - 3f + i * 0.65f;
-            go.transform.position = new Vector3(0, yDepth, 0);
-            // Scale to cover a large area of the world (blobs range ~30 units)
-            float worldSize = 80f + i * 20f;
-            go.transform.localScale = new Vector3(worldSize, worldSize, 1f);
-            bgLayers[i] = l;
-        }
-    }
-
-    Texture2D MakeVoronoiTex(int size, float scale, int seed, float brightness, Color[] palette)
-    {
-        int w = size, h = size;
-        var px = new Color32[w * h];
-        Color darkBase = palette[1];
-        Color edgeGlow = palette[0];
-        for (int y = 0; y < h; y++)
-        {
-            for (int x = 0; x < w; x++)
-            {
-                float u = x / (float)w * scale;
-                float v = y / (float)h * scale;
-                var worley = BGNoise.Worley(u, v, seed, .86f, Mathf.RoundToInt(scale));
-                float f1 = worley.x, f2 = worley.y, cellId = worley.z;
-                // Edge factor: small when near a cell boundary (f2-f1 small)
-                float edge = Mathf.Exp(-(f2 - f1) * 34f);
-                float softEdge = Mathf.Exp(-(f2 - f1) * 8f);
-                // Centre glow: strong near cell centre (f1 small)
-                float centre = Mathf.Exp(-f1 * f1 * 90f);
-                // Soft noise variation per cell using cellId for subtle hue shift
-                float cellNoise = cellId;
-                // Base dark cell colour, slightly varied by cell
-                Color cellColor = new Color(.008f, .018f, .038f) + darkBase * (.025f + cellNoise * .045f);
-                // Bioluminescent edge glow
-                Color glowColor = edgeGlow * (edge * .28f + softEdge * .09f);
-                // Centre light
-                Color centreColor = Color.Lerp(edgeGlow, new Color(.55f, 1f, .85f), .4f) * centre * .17f;
-                Color final = cellColor + glowColor + centreColor;
-                final *= brightness;
-                // Ensure darker than blobs (clamp luminance)
-                float maxComp = Mathf.Max(final.r, Mathf.Max(final.g, final.b));
-                if (maxComp > 0.4f) { float s = 0.4f / maxComp; final.r *= s; final.g *= s; final.b *= s; }
-                // Only the far membrane is opaque. Near membranes carry sparse contours and
-                // nuclei, so all three independently moving depths remain visible.
-                final.a = brightness > .9f ? 1f : (edge * .5f + centre * .35f) * brightness;
-                px[y * w + x] = final;
-            }
-        }
-        var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
-        t.wrapMode = TextureWrapMode.Repeat;
-        t.filterMode = FilterMode.Bilinear;
-        t.SetPixels32(px);
-        t.Apply(false, true);
-        return t;
-    }
-
-    void UpdateBgForGen(int g)
-    {
-        if (bgLayers == null) return;
-        int pi = Mathf.Clamp(g - 1, 0, GenPalettes.Length - 1);
-        var pal = GenPalettes[pi];
-        var rng = new BGRng(BGRng.Hash(worldSeed, g));
-        for (int i = 0; i < bgLayers.Length; i++)
-        {
-            var l = bgLayers[i];
-            var tint = pal[0] / .55f; tint.a = 1; l.mat.color = tint;
-            l.seedOffset = new Vector2(rng.Next(), rng.Next());
-        }
-    }
-
-    void UpdateBgPositions(float dt)
-    {
-        if (bgLayers == null) return;
-        Vector3 pp = player.t.position;
-        for (int i = 0; i < bgLayers.Length; i++)
-        {
-            var l = bgLayers[i];
-            if (!l.quad) continue;
-            l.scrollX += dt * 0.015f * (i + 1);
-            // Parallax: layer follows player position at a reduced rate (creates depth illusion)
-            float yDepth = pp.y - 3f + i * 0.65f;
-            l.quad.position = new Vector3(cam.transform.position.x, yDepth, cam.transform.position.z);
-            // Scroll the UV texture for subtle animation
-            float worldSize = Mathf.Max(50f, cam.transform.position.y * 3.6f);
-            l.quad.localScale = new Vector3(worldSize, worldSize, 1f);
-            float tileSize = 34f - i * 7f;
-            l.mat.mainTextureOffset = l.seedOffset + new Vector2(pp.x * l.parallax / tileSize + l.scrollX, pp.z * l.parallax / tileSize - l.scrollX * .35f);
-            l.mat.mainTextureScale = Vector2.one * (worldSize / tileSize);
-        }
-    }
-
     // ============================================================ WORLD
     B MakeB(Transform t, float size)
     {
-        var b = new B { t = t, size = size, alive = true, body = t.Find("PlayerMesh") ? t.Find("PlayerMesh").GetComponent<Renderer>() : t.GetComponentInChildren<Renderer>(), trail = t.GetComponent<TrailRenderer>() };
+        var b = new B { t = t, size = size, alive = true, id = npcs.Count, body = t.Find("PlayerMesh") ? t.Find("PlayerMesh").GetComponent<Renderer>() : t.GetComponentInChildren<Renderer>(), trail = t.GetComponent<TrailRenderer>() };
         foreach (var bl in t.GetComponents<Blob>()) bl.enabled = false;
         b.visual = DarwinBlobVisual.Attach(t, npcs.Count + (player == null ? 0 : 1));
         return b;
@@ -246,12 +151,13 @@ public class DarwinGame : BGGame
     public override void OnCosmeticChanged(string slot, string itemId) => ApplyCosmetics();
     void Tint(B b, Color c)
     {
-        if (b.visual) b.visual.State(b.vel, b.size, c, c.r > c.g * 1.5f ? 1 : 0);
+        if (b.visual) b.visual.State(b.vel, b.size, c, b == player ? 0 : c.r > c.g * 1.5f ? 1 : 0);
     }
 
     void ResetWorld(float pSize)
     {
         player.size = pSize; player.t.position = new Vector3(0, player.t.position.y, 0); player.vel = Vector3.zero;
+        player.alive = true; bloomActive = false; cystT = 0; graceT = 4f;
         cam.transform.position = new Vector3(0, camH, 0);
         player.t.localScale = Vector3.one * pSize; player.visual.ResetMotion();
         for (int i = 0; i < npcs.Count; i++)
@@ -285,7 +191,8 @@ public class DarwinGame : BGGame
         var p = player.t.position + new Vector3(Mathf.Cos(ang) * half.x, 0, Mathf.Sin(ang) * half.y) * dist;
         n.t.position = p; n.alive = true; n.swallowedBy = null; n.t.gameObject.SetActive(true);
         float ps = player.size; float roll = URandom.value;
-        n.size = roll < .72f ? URandom.Range(.34f, .7f) * ps : roll < .87f ? URandom.Range(.88f, 1.1f) * ps : URandom.Range(1.3f, 1.8f) * ps;
+        float preyChance = gen <= 1 ? .72f : Mathf.Lerp(.63f, .49f, Mathf.Clamp01((gen - 2) / 6f));
+        n.size = roll < preyChance ? URandom.Range(.38f, .72f) * ps : roll < .82f ? URandom.Range(.9f, 1.08f) * ps : URandom.Range(1.3f, 1.65f) * ps;
         if (anywhere && n.size > ps * 1.15f)
         {
             float safe = Mathf.Max(half.x * 1.25f, ps * 7f);
@@ -294,6 +201,9 @@ public class DarwinGame : BGGame
         }
         n.col = Color.HSVToRGB(URandom.Range(0f, 1f), 0.55f, 0.95f); n.wander = URandom.insideUnitSphere; n.wander.y = 0;
         n.fleeDur = n.fleeRest = 0f; n.vel = Vector3.zero; n.t.localScale = Vector3.one * n.size;
+        n.species = SpeciesFor(n.id); n.huntState = 0; n.stateT = 0; n.brainT = n.id * .006f;
+        n.formidable = n.size > player.size * 1.15f && n.species >= 3;
+        n.visual.SetEcologyStyle(n.species);
         n.visual.ResetMotion(); Tint(n, n.col);
         if (n.trail) n.trail.Clear();
     }
@@ -301,21 +211,28 @@ public class DarwinGame : BGGame
     {
         var half = ViewHalf; float ang = URandom.value * Mathf.PI * 2; float d = anywhere ? Mathf.Sqrt(URandom.Range(.01f, 1.4f)) : URandom.Range(1.1f, 1.5f);
         food[i].position = player.t.position + new Vector3(Mathf.Cos(ang) * half.x * d, 0, Mathf.Sin(ang) * half.y * d);
-        food[i].gameObject.SetActive(true);
-        var mr = food[i].GetComponent<MeshRenderer>(); mpb.Clear(); mpb.SetColor("_BaseColor", foodCol[i]); mr.SetPropertyBlock(mpb);
+        if (bloomActive && i < 36)
+        {
+            float a = i * 2.399963f + bloomSerial; float radius = .25f + Mathf.Sqrt(i / 36f) * 2.1f;
+            food[i].position = bloomCenter + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * radius;
+        }
+        food[i].gameObject.SetActive(i != CystIndex || cystT > 0);
     }
 
     // ============================================================ FLOW
     public override void OnMenu()
     {
+        worldEpoch++;
         playing = false; if (flow != null) flow.HideHand(); if (cardLayer) Destroy(cardLayer.gameObject);
         choosing = false; Time.timeScale = 1; player.alive = true; player.t.gameObject.SetActive(true);
         ResetWorld(1f);
     }
     public override void StartRun()
     {
+        worldEpoch++;
         foreach (var m in muts) m.lv = 0;
         eaten = foodEaten = 0; dashCd = dashT = runAge = 0; drag = false; inputDir = Vector3.zero; motionMode = null;
+        gen = 1; lineageScale = 1; hunterTells = hunterLunges = bloomCollected = encounterMask = bloomSerial = 0;
         worldSeed = URandom.Range(1, int.MaxValue); gen1EatenAtEnd = 0; ResetWorld(1f); player.t.gameObject.SetActive(true); player.alive = true;
         tutAvoidShown = false; tutGrowShown = false;
         // Set up 4-step tutorial flow
@@ -324,11 +241,13 @@ public class DarwinGame : BGGame
     }
     void StartGen(int g)
     {
+        if (g > 1) RecenterGeneration();
         gen = g; startSize = player.size; targetSize = player.size * BGRemote.F("darwin_growth_per_gen", 1.6f);
         genLen = BGRemote.F("darwin_gen_seconds", 70f); genT = genLen; spikesLeft = Lv("spikes");
+        BeginHabitat();
         BGRun.Max("generation", g);
         AnnounceGeneration(g);
-        UpdateBgForGen(g);
+        if (microcosm) microcosm.SetHabitat(worldSeed, g, habitat);
         UpdateHud();
     }
     void AnnounceGeneration(int g)
@@ -341,15 +260,16 @@ public class DarwinGame : BGGame
         var a = announcement;
         BGTween.Run(1.4f, k => { if (a) { a.color = new Color(BGUI.Accent.r, BGUI.Accent.g, BGUI.Accent.b, 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.6f, 1f, k))); a.rectTransform.anchoredPosition = new Vector2(0, 45f * k); } }, Ease.Linear, () => { if (a) Destroy(a.gameObject); });
     }
-    public override void ContinueRun() { playing = true; player.alive = true; player.t.gameObject.SetActive(true); genT = Mathf.Max(genT, 25f); tutAvoidShown = tutGrowShown = false; ClearNear(6f); BGAudio.Synth("powerup"); }
+    public override void ContinueRun() { worldEpoch++; playing = true; player.alive = true; player.t.gameObject.SetActive(true); player.t.localScale = Vector3.one * player.size; player.visual.ResetMotion(); graceT = 3f; genT = Mathf.Max(genT, 25f); tutAvoidShown = tutGrowShown = false; ClearNear(6f); BGAudio.Synth("powerup"); }
     void ClearNear(float r) { foreach (var n in npcs) if (n.size > player.size && (n.t.position - player.t.position).magnitude < r * player.size) Respawn(n, false); }
-    public override void CleanupRun() { playing = false; choosing = false; Time.timeScale = 1; if (cardLayer) Destroy(cardLayer.gameObject); if (flow != null) flow.HideHand(); BGSave.Flush(); }
+    public override void CleanupRun() { worldEpoch++; playing = false; choosing = false; Time.timeScale = 1; if (cardLayer) Destroy(cardLayer.gameObject); if (flow != null) flow.HideHand(); BGSave.Flush(); }
     public override string GameOverTitle => BGLoc.T("extinct", "EXTINCT!");
-    public override string ResultsExtra() => BGLoc.F("dar_results", "Generation {0}  •  Blobs eaten {1}  •  Size {2}", gen, eaten, player.size.ToString("0.0"));
+    public override string ResultsExtra() => BGLoc.F("dar_results", "Generation {0}  •  Blobs eaten {1}  •  Size {2}", gen, eaten, (player.size * lineageScale).ToString("0.0"));
     public override void SetPaused(bool p)
     {
         // A pause must preserve the player's mutation choice.
         if (choosing && cardLayer) cardLayer.gameObject.SetActive(!p);
+        if (p) { drag = false; inputDir = botDir = Vector3.zero; }
         Time.timeScale = p || choosing ? 0 : 1;
         if (flow != null) { if (p) flow.HideHand(); else { tutAvoidShown = false; tutGrowShown = false; } }
         if (!p && choosing && cardLayer && flow != null && flow.Is(3))
@@ -364,71 +284,38 @@ public class DarwinGame : BGGame
     void Update()
     {
         float dt = Time.deltaTime;
+        if (!BGShell.I) return;
         bool live = playing && !choosing && BGShell.I.Current == BGShell.State.Playing;
         if (BGShell.I.Current == BGShell.State.Paused || choosing) return;
         if (live) ReadInput(); else inputDir = new Vector3(Mathf.Sin(Time.time * 0.4f), 0, Mathf.Cos(Time.time * 0.3f));
+        if (live) { genAge += dt; graceT = Mathf.Max(0, graceT - dt); TickHabitat(dt); }
         // player motion
         float spd = BaseSpeed(player.size) * (1 + 0.15f * Lv("flagella")) * (dashT > 0 ? 2.6f : 1f) * (live ? 1f : 0.5f);
-        player.vel = Vector3.Lerp(player.vel, inputDir * spd, dt * 6f);
+        player.vel = Vector3.Lerp(player.vel, inputDir * spd, 1f - Mathf.Exp(-dt * (6f + Lv("flagella"))));
         if (player.alive) Move(player, dt);
         Tint(player, playerColor);
         if (dashT > 0) dashT -= dt; if (dashCd > 0) dashCd -= dt;
         if (dashBtn) dashBtn.gameObject.SetActive(live && Lv("dash") > 0);
-        // npcs - with improved prey AI (slower, notice later, flee briefly)
-        float preySpeedMult = BGRemote.F("darwin_prey_speed_mult", .52f);
-        float preyDetect   = BGRemote.F("darwin_prey_detect", .4f);
-        float preyFleeDur  = BGRemote.F("darwin_prey_flee_time", 1.1f);
-        float sense = 7f * Mathf.Sqrt(player.size) * (1 - 0.25f * Lv("camo"));
-        foreach (var n in npcs)
-        {
-            if (n.swallowedBy != null) { UpdateSwallow(n, dt); continue; }
-            if (!n.alive) continue;
-            var to = player.t.position - n.t.position; float d = to.magnitude;
-            Vector3 want;
-            bool isHunter = n.size > player.size * EatRatio(false);
-            bool isPrey   = player.size > n.size * EatRatio(true);
-            n.fleeRest = Mathf.Max(0, n.fleeRest - dt);
-            if (live && isHunter && d < sense && runAge > 5f)
-            {
-                want = to.normalized; // hunt the player
-            }
-            else if (live && isPrey && d < sense * preyDetect)
-            {
-                // Start/reset flee timer when first detected
-                if (n.fleeDur <= 0 && n.fleeRest <= 0) n.fleeDur = preyFleeDur;
-                if (n.fleeDur > 0)
-                {
-                    n.fleeDur -= dt; want = -to.normalized;
-                    // Exhausted prey must actually recover, rather than resetting its timer
-                    // on the very next frame and fleeing forever.
-                    if (n.fleeDur <= 0) n.fleeRest = 2.6f;
-                }
-                else want = n.wander.normalized;
-            }
-            else
-            {
-                n.fleeDur = 0f;
-                n.wanderT -= dt; if (n.wanderT <= 0) { n.wanderT = URandom.Range(1f, 3.5f); n.wander = Quaternion.Euler(0, URandom.Range(-90f, 90f), 0) * (n.wander.sqrMagnitude > 0 ? n.wander.normalized : Vector3.forward); }
-                want = n.wander.normalized;
-            }
-            // Prey are slower than the player; predators move at their original speed
-            float npcSpd = isPrey && !isHunter ? BaseSpeed(n.size) * preySpeedMult : BaseSpeed(n.size) * 0.82f;
-            n.vel = Vector3.Lerp(n.vel, want * npcSpd, dt * 3f);
-            Move(n, dt);
-            if (d > ViewRadius * 2.6f) Respawn(n, false);
-            bool edible = player.size > n.size * EatRatio(true), danger = n.size > player.size * EatRatio(false);
-            Color c = !live ? n.col : edible ? Color.Lerp(n.col, new Color(0.35f, 1f, 0.5f), 0.6f) : danger ? Color.Lerp(n.col, new Color(1f, 0.2f, 0.25f), 0.75f) : Color.Lerp(n.col, Color.white, 0.4f);
-            Tint(n, c);
-            if (live && playing) Interact(n, (player.t.position - n.t.position).magnitude);
-        }
-        NpcVsNpc();
+        TickCreatures(dt, live);
+        foodChainClock -= dt;
+        if (foodChainClock <= 0) { foodChainClock = .1f; NpcVsNpc(); }
         // food
         float mag = Lv("magnet");
         for (int i = 0; i < food.Count; i++)
         {
-            var f = food[i]; var tf = f.position - player.t.position; tf.y = 0; float df = tf.magnitude;
+            var f = food[i]; if (!f.gameObject.activeSelf) continue;
+            var tf = f.position - player.t.position; tf.y = 0; float df = tf.magnitude;
             if (mag > 0 && df < 3f + 1.5f * mag) f.position -= tf.normalized * dt * (2f + mag);
-            if (df < player.size * 0.5f + 0.1f && live && playing) { Grow(player, .016f * (1 + .3f * Lv("metab"))); player.visual.Swallow(.35f); foodEaten++; BGRun.Add("food"); BGRun.Score += 1; BGAudio.Synth("pop", .25f, 1.4f + URandom.value * .4f); RespawnFood(i, false); }
+            if (live && habitat == 2) f.position += CurrentAt(f.position) * dt * .6f;
+            if (df < player.size * 0.5f + (i == CystIndex ? .3f : .1f) && live && playing)
+            {
+                if (i == CystIndex) CollectCyst();
+                else
+                {
+                    Grow(player, .022f * (1 + .3f * Lv("metab"))); player.visual.Swallow(.35f); foodEaten++; BGRun.Add("food"); BGRun.Score += 1;
+                    BGAudio.Synth("pop", .18f, 1.4f + URandom.value * .4f); RespawnFood(i, false);
+                }
+            }
             else if (df > ViewRadius * 2f) RespawnFood(i, false);
             f.position = new Vector3(f.position.x, player.t.position.y, f.position.z);
         }
@@ -436,15 +323,22 @@ public class DarwinGame : BGGame
         // camera
         float h = camH * Mathf.Lerp(1f, 1f + (player.size - 1f) * 0.75f, 1f);
         var cp = cam.transform.position; cam.transform.position = Vector3.Lerp(cp, new Vector3(player.t.position.x, h, player.t.position.z), dt * 4f);
-        UpdateBgPositions(dt);
+        if (microcosm)
+        {
+            microcosm.SetCurrent(currentDir, genAge, playing && gen >= 3 && (habitat == 2 || gen > 6 && habitat == 4));
+            microcosm.Tick(dt);
+        }
         if (!live) return;
         genT -= dt; runAge += dt;
         // tutorial steps
         UpdateTutorial(dt);
-        if (player.size >= targetSize) Evolve();
+        if (player.size >= targetSize && ObjectiveReady) Evolve();
         else if (genT <= 0) Die("starved");
-        UpdateHud();
+        hudClock -= dt; if (hudClock <= 0) { hudClock = .1f; UpdateHud(); }
     }
+
+    // Instanced draws must be submitted on every rendered frame, including paused cards.
+    void LateUpdate() { RenderFood(); }
 
     // ============================================================ TUTORIAL
     void UpdateTutorial(float dt)
@@ -568,6 +462,8 @@ public class DarwinGame : BGGame
     void Move(B b, float dt)
     {
         b.t.position += b.vel * dt;
+        if (playing && !choosing && BGShell.I.Current == BGShell.State.Playing)
+            b.t.position += CurrentAt(b.t.position) * dt * (b == player ? 1f / (1f + .3f * Lv("flagella")) : .8f);
         if (b.vel.sqrMagnitude > 0.01f) b.t.rotation = Quaternion.Slerp(b.t.rotation, Quaternion.LookRotation(b.vel.normalized), dt * 8f);
         b.t.localScale = Vector3.Lerp(b.t.localScale, Vector3.one * b.size, dt * 6f);
     }
@@ -594,14 +490,17 @@ public class DarwinGame : BGGame
         if (d > touch) return;
         if (player.size > n.size * EatRatio(true))
         {
-            Grow(player, n.size * n.size * 0.55f * (1 + 0.15f * Lv("metab"))); eaten++; BGRun.Add("blobs_eaten"); BGRun.Score += Mathf.RoundToInt(10 * n.size * 10);
+            Grow(player, n.size * n.size * (gen <= 1 ? .55f : .36f) * (1 + 0.15f * Lv("metab"))); eaten++; BGRun.Add("blobs_eaten"); BGRun.Score += Mathf.RoundToInt(100 * n.size * Mathf.Sqrt(lineageScale));
+            if (n.species == 1) shoalMeals++;
+            if (n.formidable) evadedLunges++;
             if (eaten % 3 == 0) BGRun.Coins++;
             BGAudio.Synth("squish", 0.6f, 1.2f / Mathf.Sqrt(n.size)); BGHaptics.Medium(); BGJuice.Shake(0.1f);
             Swallow(player, n);
         }
         else if (n.size > player.size * EatRatio(false))
         {
-            if (spikesLeft > 0) { spikesLeft--; n.size *= 0.7f; BGAudio.Synth("bonk", 0.8f); BGHaptics.Heavy(); BGJuice.Shake(0.3f); player.vel = -(n.t.position - player.t.position).normalized * 8f; BGOverlay.I.Float(player.t.position, BGLoc.T("spiked", "SPIKED!"), BGUI.Accent2, 70, cam); return; }
+            if (graceT > 0) { n.vel = (n.t.position - player.t.position).normalized * 4f; return; }
+            if (spikesLeft > 0) { spikesLeft--; n.size *= 0.7f; graceT = 1.3f; BGAudio.Synth("bonk", 0.8f); BGHaptics.Heavy(); BGJuice.Shake(0.3f); player.vel = -(n.t.position - player.t.position).normalized * 8f; BGOverlay.I.Float(player.t.position, BGLoc.T("spiked", "SPIKED!"), BGUI.Accent2, 70, cam); return; }
             // The predator visibly engulfs the player before the continue screen appears.
             n.visual.Swallow(); Die("eaten");
         }
@@ -613,10 +512,11 @@ public class DarwinGame : BGGame
             for (int j = i + 1; j < npcs.Count; j++)
             {
                 var a = npcs[i]; var b = npcs[j]; if (!a.alive || !b.alive) continue;
-                var d = (a.t.position - b.t.position).magnitude; if (d > (a.size + b.size) * 0.4f) continue;
+                float touch = (a.size + b.size) * .4f;
+                if ((a.t.position - b.t.position).sqrMagnitude > touch * touch) continue;
                 // Keep the near-player food chain available long enough to chase it. A
                 // distant hunter may still feed, but cannot erase the opening shoal.
-                if ((a.t.position - player.t.position).sqrMagnitude < 25f * player.size * player.size || (b.t.position - player.t.position).sqrMagnitude < 25f * player.size * player.size) continue;
+                if (gen <= 1 && ((a.t.position - player.t.position).sqrMagnitude < 25f * player.size * player.size || (b.t.position - player.t.position).sqrMagnitude < 25f * player.size * player.size)) continue;
                 if (a.size > b.size * 1.2f) { Grow(a, b.size * b.size * .4f); Swallow(a, b); }
                 else if (b.size > a.size * 1.2f) { Grow(b, a.size * a.size * .4f); Swallow(b, a); }
             }
@@ -629,7 +529,12 @@ public class DarwinGame : BGGame
         BGAudio.Synth(why == "eaten" ? "squish" : "fail", 1f, 0.7f); BGAudio.Synth("gameover", 0.6f); BGHaptics.Fail(); BGJuice.Shake(0.5f); BGJuice.HitStop(0.12f);
         BGOverlay.Flash(new Color(1, 0.2f, 0.2f, 0.4f));
         BGOverlay.I.Float(player.t.position, why == "eaten" ? BGLoc.T("eaten", "EATEN!") : BGLoc.T("starved", "STARVED!"), BGUI.Danger, 100, cam);
-        if (why == "eaten") { var pt = player.t; BGTween.Run(0.3f, k => { if (pt) pt.localScale = Vector3.one * player.size * (1 - k); }, Ease.InBack, () => { if (pt) pt.gameObject.SetActive(false); }); }
+        if (why == "eaten")
+        {
+            var pt = player.t; int deathEpoch = worldEpoch; float deathSize = player.size;
+            BGTween.Run(.3f, k => { if (pt && worldEpoch == deathEpoch && !player.alive) pt.localScale = Vector3.one * deathSize * (1 - k); }, Ease.InBack,
+                () => { if (pt && worldEpoch == deathEpoch && !player.alive) pt.gameObject.SetActive(false); });
+        }
         if (flow != null) flow.HideHand();
         GameOver(why);
     }
@@ -649,6 +554,8 @@ public class DarwinGame : BGGame
         var dim = cardLayer.gameObject.AddComponent<Image>(); dim.color = new Color(0, 0.05f, 0.03f, 0.72f);
         var t = BGUI.Label(cardLayer, BGLoc.T("evolve", "EVOLUTION!"), 110, BGUI.Accent, TextAlignmentOptions.Center, true); BGUI.Place(t.rectTransform, new Vector2(.5f, .5f), new Vector2(1000, 150), new Vector2(0, 520));
         var st = BGUI.Label(cardLayer, BGLoc.T("pick_mutation", "Choose a mutation"), 44, Color.white); BGUI.Place(st.rectTransform, new Vector2(.5f, .5f), new Vector2(900, 70), new Vector2(0, 420));
+        var forecast = BGUI.Label(cardLayer, BGLoc.T("eco_next", "NEXT") + ": " + HabitatName(gen % 6) + "\n" + HabitatHint(gen % 6), 30, BGUI.Accent2);
+        BGUI.Place(forecast.rectTransform, new Vector2(.5f, .5f), new Vector2(980, 130), new Vector2(0, -410));
         RectTransform firstCard = null;
         for (int i = 0; i < pick.Count; i++)
         {
@@ -668,7 +575,8 @@ public class DarwinGame : BGGame
             // Add the hand after every card, so later cards cannot cover its caption.
             flow.Show(BGHand.Tap(cardLayer, () => RectTransformUtility.WorldToScreenPoint(null, firstCard.position), BGLoc.T("tut_dar_mutate", "Choose your next mutation!")));
         }
-        if (botActive) BGTween.Delay(1.5f, () => { if (choosing && pick.Count > 0) Choose(pick[0]); });
+        int choiceEpoch = worldEpoch; var choiceLayer = cardLayer;
+        if (botActive) BGTween.Delay(1.5f, () => { if (worldEpoch == choiceEpoch && cardLayer == choiceLayer && choosing && pick.Count > 0) Choose(pick[0]); });
     }
     void Choose(Mut m)
     {
@@ -692,8 +600,13 @@ public class DarwinGame : BGGame
         Vector2 p; bool down, began;
         if (Input.touchCount > 0) { var t = Input.GetTouch(0); p = t.position; began = t.phase == TouchPhase.Began; down = t.phase != TouchPhase.Ended && t.phase != TouchPhase.Canceled; if (Input.touchCount > 1 && Input.GetTouch(1).phase == TouchPhase.Began) Dash(); }
         else { p = Input.mousePosition; began = Input.GetMouseButtonDown(0); down = Input.GetMouseButton(0); }
-        if (BGShell.I.AnyModal) return;
-        if (began) { origin = p; drag = true; }
+        if (BGShell.I.AnyModal) { drag = false; inputDir = Vector3.zero; return; }
+        if (began)
+        {
+            bool overUi = EventSystem.current && (Input.touchCount > 0 ? EventSystem.current.IsPointerOverGameObject(Input.GetTouch(0).fingerId) : EventSystem.current.IsPointerOverGameObject());
+            if (overUi) { drag = false; inputDir = Vector3.zero; return; }
+            origin = p; drag = true;
+        }
         if (!down) { drag = false; inputDir = Vector3.Lerp(inputDir, Vector3.zero, Time.deltaTime * 2f); return; }
         if (!drag) return;
         var v = p - origin; float max = Screen.height * 0.07f; if (v.magnitude > max) origin = p - v.normalized * max;
@@ -706,21 +619,31 @@ public class DarwinGame : BGGame
         growBar = BGUI.Bar(hud, new Color(0, 0, 0, 0.4f), BGUI.Good, new Vector2(560, 40)); BGUI.Place((RectTransform)growBar.transform.parent, new Vector2(.5f, 1), new Vector2(560, 40), new Vector2(0, -150), new Vector2(.5f, 1));
         sizeLabel = BGUI.Label(growBar.transform.parent, "", 28, Color.white); BGUI.Stretch(sizeLabel.rectTransform);
         timeBar = BGUI.Bar(hud, new Color(0, 0, 0, 0.4f), BGUI.Accent2, new Vector2(560, 18)); BGUI.Place((RectTransform)timeBar.transform.parent, new Vector2(.5f, 1), new Vector2(560, 18), new Vector2(0, -200), new Vector2(.5f, 1));
+        habitatLabel = BGUI.Label(hud, "", 32, BGUI.Accent2); BGUI.Place(habitatLabel.rectTransform, new Vector2(.5f, 1), new Vector2(920, 54), new Vector2(0, -235), new Vector2(.5f, 1));
+        habitatLabel.enableAutoSizing = true; habitatLabel.fontSizeMin = 23; habitatLabel.fontSizeMax = 32; habitatLabel.raycastTarget = false;
+        ecologyLabel = BGUI.Label(hud, "", 26, BGUI.TextDim); BGUI.Place(ecologyLabel.rectTransform, new Vector2(.5f, 1), new Vector2(950, 78), new Vector2(0, -285), new Vector2(.5f, 1));
+        ecologyLabel.enableAutoSizing = true; ecologyLabel.fontSizeMin = 20; ecologyLabel.fontSizeMax = 26; ecologyLabel.raycastTarget = false;
         scoreT = BGUI.Label(hud, "0", 64, Color.white, TextAlignmentOptions.Center, true, "Score"); BGUI.Place(scoreT.rectTransform, new Vector2(.5f, 0), new Vector2(600, 100), new Vector2(0, 60), new Vector2(.5f, 0));
         var cp = BGUI.Panel(hud, new Color(0, 0, 0, 0.3f), false, "Coins"); BGUI.Place(cp.rectTransform, new Vector2(1, 1), new Vector2(200, 86), new Vector2(-40, -56), new Vector2(1, 1));
         var ci = BGUI.Img(cp.transform, "star", BGUI.Accent); BGUI.Place(ci.rectTransform, new Vector2(0, .5f), new Vector2(52, 52), new Vector2(16, 0), new Vector2(0, .5f));
         coinsT = BGUI.Label(cp.transform, "0", 42, Color.white, TextAlignmentOptions.Right); BGUI.Stretch(coinsT.rectTransform, 74, 0, 20, 0);
         dashBtn = BGUI.IconButton(hud, "bolt", BGUI.Accent2, () => Dash(), 180); BGUI.Place((RectTransform)dashBtn.transform, new Vector2(1, 0), new Vector2(180, 180), new Vector2(-60, 160), new Vector2(1, 0));
         dashBtn.gameObject.SetActive(false);
+        var dashText = BGUI.Label(dashBtn.transform, BGLoc.T("eco_dash", "DASH"), 27, Color.white);
+        BGUI.Place(dashText.rectTransform, new Vector2(.5f, 0), new Vector2(170, 45), new Vector2(0, -15)); dashText.raycastTarget = false;
     }
     void UpdateHud()
     {
         if (!genLabel) return;
-        genLabel.text = BGLoc.F("gen_n", "GENERATION {0}", gen);
+        string gt = BGLoc.F("gen_n", "GENERATION {0}", gen); if (cachedGenText != gt) { cachedGenText = gt; genLabel.text = gt; }
         growBar.fillAmount = Mathf.Clamp01((player.size - startSize) / Mathf.Max(0.01f, targetSize - startSize));
-        sizeLabel.text = BGLoc.T("evolve_bar", "EVOLVE");
+        sizeLabel.text = player.size >= targetSize && !ObjectiveReady ? BGLoc.T("eco_adapt", "ADAPT") : BGLoc.T("evolve_bar", "EVOLVE");
         timeBar.fillAmount = genT / genLen; timeBar.color = genT < 10 ? BGUI.Danger : BGUI.Accent2;
-        scoreT.text = BGUI.Num(BGRun.Score); coinsT.text = BGRun.Coins.ToString();
+        if (cachedScore != BGRun.Score) { cachedScore = BGRun.Score; scoreT.text = BGUI.Num(cachedScore); }
+        if (cachedCoins != BGRun.Coins) { cachedCoins = BGRun.Coins; coinsT.text = cachedCoins.ToString(); }
+        if (habitatLabel) habitatLabel.text = HabitatName(habitat);
+        if (ecologyLabel) ecologyLabel.text = genAge < 4f ? HabitatHint(habitat) : ObjectiveText();
+        if (dashBtn) dashBtn.interactable = dashCd <= 0 && !choosing;
     }
 
     // ============================================================ BOT
@@ -748,6 +671,43 @@ public class DarwinGame : BGGame
                 foreach (var f in food) { var to = f.position - pp; if (to.magnitude < bd) { bd = to.magnitude; best = to; } }
         }
         var want = flee.sqrMagnitude > 0.01f ? flee.normalized : best.normalized; want.y = 0; botDir = want.normalized;
+        if (!tutWaiting && !ObjectiveReady)
+        {
+            if ((habitat == 1 || habitat == 5) && DiagnosticBloomTarget)
+                best = DiagnosticBloomTarget.position - pp;
+            else if (habitat == 1)
+            {
+                var f = NearestFood(); if (f) best = f.position - pp;
+            }
+            else if (habitat == 2) best = currentDir + Vector3.Cross(Vector3.up, currentDir) * .65f;
+            else if (habitat == 3)
+            {
+                B hunter = null; float distance = float.MaxValue;
+                foreach (var n in npcs)
+                    if (n.alive && n.size > player.size * 1.15f && (n.species == 3 || n.species == 4))
+                    {
+                        float d = (n.t.position - pp).sqrMagnitude;
+                        if (d < distance) { distance = d; hunter = n; }
+                    }
+                if (hunter != null)
+                {
+                    if (hunter.huntState == 1 || hunter.huntState == 2)
+                        botDir = Vector3.Cross(Vector3.up, hunter.strikeDir).normalized;
+                    else botDir = distance > 12f ? (hunter.t.position - pp).normalized : Vector3.zero;
+                    return;
+                }
+            }
+            else if (habitat == 4)
+            {
+                float distance = float.MaxValue;
+                foreach (var n in npcs) if (n.alive && n.species == 1 && player.size > n.size * EatRatio(true))
+                {
+                    float d = (n.t.position - pp).sqrMagnitude;
+                    if (d < distance) { distance = d; best = n.t.position - pp; }
+                }
+            }
+            botDir = (best.normalized + flee * 2f).normalized;
+        }
     }
     public override void BotForceEnd() { if (playing) Die("eaten"); }
 
@@ -758,8 +718,7 @@ public class DarwinGame : BGGame
         {
             // Show background for generation seed
             worldSeed = 7341;
-            UpdateBgForGen(seed + 1);
-            UpdateBgPositions(0);
+            if (microcosm) { microcosm.SetHabitat(worldSeed, seed + 1, seed % 6, true); microcosm.Tick(0); }
         }
     }
 
