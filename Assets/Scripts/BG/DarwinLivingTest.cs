@@ -108,6 +108,7 @@ public sealed class DarwinLivingTest : MonoBehaviour
             EndCounters();
         }
         yield return HabitatChecks();
+        yield return ProgressionChecks();
         yield return EnvironmentChecks();
         yield return NutrientRenderCheck();
         yield return AnimationChecks();
@@ -224,6 +225,7 @@ public sealed class DarwinLivingTest : MonoBehaviour
             Set(player, "size", oldSize);
             int oldCollected = game.DiagnosticBloomCollected;
             Set(game, "genT", 40f); Set(game, "botActive", false); Set(game, "botDir", Vector3.zero); Set(game, "inputDir", Vector3.zero);
+            Set(game, "genAge", game.DiagnosticMinimumStageSeconds);
             Set(player, "vel", Vector3.zero);
             yield return null; yield return null;
             Check("growth_alone_requires_habitat_discovery", !game.DiagnosticObjectiveReady && !game.DiagnosticChoosing
@@ -242,7 +244,7 @@ public sealed class DarwinLivingTest : MonoBehaviour
             && Mathf.Abs((float)Field(game, "lineageScale") - 1.8f) < .0001f
             && game.ResultsExtra().Contains(1.8f.ToString("0.0")), game.ResultsExtra());
 
-        ResetToMenu(); Shell.StartRun(); Set(game, "botActive", false); Invoke(game, "Evolve");
+        ResetToMenu(); Shell.StartRun(); Set(game, "botActive", false); PrimeEvolution(); Invoke(game, "Evolve");
         yield return new WaitForSecondsRealtime(.45f);
         var cards = (RectTransform)Field(game, "cardLayer");
         bool hadCards = game.DiagnosticChoosing && cards && cards.gameObject.activeSelf;
@@ -269,8 +271,9 @@ public sealed class DarwinLivingTest : MonoBehaviour
         var shake = Camera.main ? Camera.main.GetComponent<BGShake>() : null;
         bool wasShaking = shake && shake.enabled;
         if (shake) shake.enabled = false;
-        Check("background_resource_budget", field.DiagnosticDraws == 1 && field.DiagnosticShaderSamples <= 8 && field.DiagnosticTextureBytes < 512 * 1024,
+        Check("background_resource_budget", field.DiagnosticDraws == 1 && field.DiagnosticShaderSamples <= 8 && field.DiagnosticTextureBytes < 2 * 1024 * 1024,
             "draws=" + field.DiagnosticDraws + " textureBytes=" + field.DiagnosticTextureBytes + " textureReads=" + field.DiagnosticShaderSamples);
+        Check("restored_cells_use_filtered_high_resolution_mips", field.DiagnosticAtlasSize >= 512 && field.DiagnosticFiltered);
         var hidden = new List<Renderer>();
         foreach (var renderer in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             if (renderer.enabled && renderer.gameObject.activeInHierarchy && !renderer.transform.IsChildOf(field.transform))
@@ -309,6 +312,11 @@ public sealed class DarwinLivingTest : MonoBehaviour
     {
         ResetToMenu(); Shell.StartRun(); game.enabled = false;
         var visual = game.DiagnosticPlayerVisual; var root = visual.transform;
+        bool threeTailReplacement = false;
+        foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            if (renderer.name.Contains("Three swimming flagella")) threeTailReplacement = true;
+        Check("single_membrane_flagellum_without_appended_strands", !threeTailReplacement
+            && root.Find("PlayerMesh").GetComponent<Renderer>().sharedMaterial.HasProperty("_Tail3"));
         root.position = new Vector3(0, root.position.y, 0); root.rotation = Quaternion.identity;
         var camera = Camera.main; Vector3 cameraPosition = camera.transform.position;
         var shake = camera.GetComponent<BGShake>(); bool wasShaking = shake && shake.enabled;
@@ -340,9 +348,14 @@ public sealed class DarwinLivingTest : MonoBehaviour
         for (float age = 0; age < 9f; age += Time.deltaTime)
         {
             float dt = Mathf.Min(Time.deltaTime, .05f);
-            Vector3 velocity = age < 2f ? Vector3.forward * (4f * Mathf.Clamp01(age / .8f)) : age < 4f ? Vector3.right * 4f : age < 6f ? Vector3.right * Mathf.Max(0, 4f - (age - 4f) * 2f) : Vector3.zero;
+            Vector3 velocity = age < 2f ? Vector3.forward * (4f * Mathf.Clamp01(age / .8f))
+                : age < 4f ? Vector3.right * 4f
+                : age < 5f ? Vector3.left * 4f
+                : age < 6f ? Vector3.left * Mathf.Max(0, 4f - (age - 5f) * 4f) : Vector3.zero;
             root.position += velocity * dt;
-            if (velocity.sqrMagnitude > .01f) root.rotation = Quaternion.LookRotation(velocity);
+            // Match Move()'s actual turn response. Teleporting the root by 180 degrees
+            // in one frame is a debug transform discontinuity, not a player input turn.
+            if (velocity.sqrMagnitude > .01f) root.rotation = Quaternion.Slerp(root.rotation, Quaternion.LookRotation(velocity), dt * 8f);
             camera.transform.position = root.position + Vector3.up * cameraHeight;
             if (microcosm) microcosm.Tick(dt);
             visual.State(velocity, 1f, new Color(.4f, .9f, .6f));
@@ -350,6 +363,7 @@ public sealed class DarwinLivingTest : MonoBehaviour
             Vector3 tip = visual.DiagnosticTailTip;
             if (age > 2.04f && age < 2.18f) cornerLag = Mathf.Max(cornerLag, Vector3.Dot(root.position - tip, Vector3.forward));
             if (age > 2.1f && age < 2.1f + dt) yield return Shot("turn_history");
+            if (age > 4.08f && age < 4.08f + dt) yield return Shot("hairpin_history");
             if (age >= nextMotionFrame)
             {
                 yield return Shot("animation_motion/f_" + motionFrame.ToString("00"));
@@ -495,8 +509,8 @@ public sealed class DarwinLivingTest : MonoBehaviour
             && pt.localScale.x > .95f && Shell.Current == BGShell.State.Playing);
 
         // An old bot's delayed callback must not select a mutation on a replacement run.
-        Set(game, "botActive", true); Invoke(game, "Evolve");
-        ResetToMenu(); Shell.StartRun(); Set(game, "botActive", false); Invoke(game, "Evolve");
+        Set(game, "botActive", true); PrimeEvolution(); Invoke(game, "Evolve");
+        ResetToMenu(); Shell.StartRun(); Set(game, "botActive", false); PrimeEvolution(); Invoke(game, "Evolve");
         var pendingCards = (RectTransform)Field(game, "cardLayer");
         yield return new WaitForSecondsRealtime(1.7f);
         Check("stale_bot_choice_cannot_select_new_cards", game.DiagnosticChoosing && pendingCards
@@ -507,6 +521,98 @@ public sealed class DarwinLivingTest : MonoBehaviour
         BGSave.Flush(); BGSave.Load();
         Check("persistent_lineage_data_preserved", BGSave.GetString("darwin.living.sentinel") == "retained-generation-and-mutation-test"
             && BGEconomy.Coins >= 1729 && BGEconomy.Owns("sp_coral") && BGEconomy.Equipped("species", "") == "sp_coral");
+    }
+
+    IEnumerator ProgressionChecks()
+    {
+        ResetToMenu(); Shell.StartRun(); game.enabled = false; Set(game, "botActive", false);
+        object player = Field(game, "player");
+        Set(player, "size", 3.5f); Set(game, "genAge", 2f);
+        Invoke(game, "Evolve");
+        Check("rich_early_feeding_cannot_chain_evolution", !game.DiagnosticChoosing && game.DiagnosticGeneration == 1
+            && (float)Field(player, "size") == 3.5f, "earned biomass retained while adaptation is active");
+        PrimeEvolution(); Invoke(game, "Evolve");
+        var cards = (RectTransform)Field(game, "cardLayer"); int score = BGRun.Score;
+        Invoke(game, "Evolve"); Invoke(game, "Evolve");
+        Check("evolution_award_and_cards_commit_once", game.DiagnosticChoosing && cards
+            && cards == (RectTransform)Field(game, "cardLayer") && score == BGRun.Score);
+        var choice = cards ? cards.GetComponentInChildren<UnityEngine.UI.Button>() : null;
+        if (choice) choice.onClick.Invoke();
+        Check("new_generation_requires_real_play", game.DiagnosticGeneration == 2 && game.DiagnosticGenerationAge == 0
+            && game.DiagnosticMinimumStageSeconds >= 22 && !game.DiagnosticChoosing);
+        PrimeEvolution(); Set(game, "genAge", 3f); Invoke(game, "Evolve");
+        Check("late_growth_does_not_bypass_adaptation_age", !game.DiagnosticChoosing);
+
+        // Controlled accelerated states exercise the real mutation button and shell
+        // transition; they are deliberately separate from ordinary-run measurements.
+        for (int completed = 2; completed <= 3; completed++)
+        {
+            PrimeEvolution(); Invoke(game, "Evolve");
+            var mutationCards = (RectTransform)Field(game, "cardLayer");
+            var mutationButton = mutationCards ? mutationCards.GetComponentInChildren<UnityEngine.UI.Button>() : null;
+            if (mutationButton) mutationButton.onClick.Invoke();
+        }
+        Set(Shell, "activeSegmentSeconds", 80f); game.enabled = true;
+        yield return null;
+        Check("third_real_mutation_choice_opens_one_recovery", game.DiagnosticGeneration == 4
+            && Shell.Current == BGShell.State.Recovery && Time.timeScale == 0
+            && !(bool)Field(game, "lineageMilestonePending"));
+        yield return Shot("lineage_milestone");
+        yield return new WaitForSecondsRealtime(3.6f);
+        Check("lineage_recovery_resumes_once_without_reopening", game.DiagnosticGeneration == 4
+            && Shell.Current == BGShell.State.Playing && Time.timeScale == 1 && !(bool)Field(game, "lineageMilestonePending"));
+        game.enabled = false;
+
+        float earliestMilestone = 0; bool longRun = true;
+        for (int generation = 1; generation <= 40; generation++)
+        {
+            Set(player, "size", 1.85f); Invoke(game, "StartGen", generation);
+            longRun &= game.DiagnosticFinite && game.DiagnosticSwimSpeed > 4f && game.DiagnosticMinimumStageSeconds <= 28f;
+            if (generation <= 3) earliestMilestone += game.DiagnosticMinimumStageSeconds;
+        }
+        Set(player, "size", 10000f);
+        Check("long_lineage_retains_purposeful_swimming", longRun && game.DiagnosticSwimSpeed > 3.8f,
+            "generation=40 extremeSizeSpeed=" + game.DiagnosticSwimSpeed.ToString("0.00"));
+        Check("three_evolutions_form_one_short_segment", earliestMilestone >= 40f && earliestMilestone <= 120f,
+            "minimum active seconds=" + earliestMilestone.ToString("0"));
+
+        Set(player, "size", 1f); Invoke(game, "StartGen", 40);
+        var lateTransform = (Transform)Field(player, "t"); Vector3 lateStart = lateTransform.position;
+        foreach (var npc in (IList)Field(game, "npcs"))
+        { Set(npc, "alive", false); ((Transform)Field(npc, "t")).gameObject.SetActive(false); }
+        Set(game, "botActive", true); Set(game, "botDir", Vector3.forward); Set(player, "vel", Vector3.zero);
+        game.enabled = true;
+        for (float age = 0; age < 1.15f; age += Time.deltaTime) yield return null;
+        float lateTravel = Vector3.Distance(lateStart, lateTransform.position);
+        Check("generation_40_actual_motion_remains_responsive", lateTravel > 3f && game.DiagnosticFinite,
+            "distance in 1.15 active seconds=" + lateTravel.ToString("0.00"));
+
+        ResetToMenu(); Shell.StartRun(); game.enabled = false;
+        player = Field(game, "player"); var pt = (Transform)Field(player, "t");
+        var list = (IList)Field(game, "npcs");
+        foreach (var npc in list)
+        { Set(npc, "alive", false); ((Transform)Field(npc, "t")).gameObject.SetActive(false); }
+        Set(game, "graceT", 0f); Invoke(game, "BringPursuer");
+        object pursuer = null;
+        foreach (var npc in list) if ((bool)Field(npc, "alive")) pursuer = npc;
+        bool pursuing = false;
+        if (pursuer != null)
+        {
+            var ht = (Transform)Field(pursuer, "t"); Invoke(game, "Think", pursuer, true);
+            var desired = (Vector3)Field(pursuer, "desired");
+            pursuing = (float)Field(pursuer, "size") > (float)Field(player, "size") * 1.25f
+                && Vector3.Dot(desired.normalized, (pt.position - ht.position).normalized) > .8f;
+        }
+        Check("larger_hunter_actively_pursues_from_view_edge", pursuing);
+        game.enabled = true; ResetToMenu(); yield return null;
+    }
+
+    void PrimeEvolution()
+    {
+        var player = Field(game, "player");
+        Set(player, "size", Mathf.Max((float)Field(player, "size"), (float)Field(game, "targetSize") + .01f));
+        Set(game, "genAge", game.DiagnosticMinimumStageSeconds);
+        Set(game, "cystThisGen", true); Set(game, "currentRide", 4f); Set(game, "evadedLunges", 1); Set(game, "shoalMeals", 3);
     }
 
     void StartCounters()

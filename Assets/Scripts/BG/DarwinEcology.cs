@@ -13,6 +13,8 @@ public partial class DarwinGame
     bool cystThisGen;
     string ObjectiveText()
     {
+        if (player.size >= targetSize && genAge < MinimumStageSeconds)
+            return BGLoc.F("eco_stabilize", "Survive while adapting: {0}s", Mathf.CeilToInt(MinimumStageSeconds - genAge));
         if (gen <= 1) return HabitatHint(habitat);
         if (ObjectiveReady) return BGLoc.T("eco_ready", "Adapted! Fill the growth bar to evolve.");
         switch (habitat)
@@ -57,7 +59,7 @@ public partial class DarwinGame
     void BeginHabitat()
     {
         habitat = (gen - 1) % 6; encounterMask |= 1 << habitat;
-        genAge = thinkClock = 0; bloomSerial = 0; graceT = 3f; cystT = 0; bloomActive = false;
+        genAge = thinkClock = 0; pressureClock = 8f; bloomSerial = 0; graceT = 3f; cystT = 0; bloomActive = false;
         genFoodStart = foodEaten; shoalMeals = evadedLunges = 0; currentRide = 0; cystThisGen = false;
         // Seeded direction changes on every visit, including subsequent habitat cycles.
         var rng = new BGRng(BGRng.Hash(worldSeed, gen));
@@ -117,6 +119,12 @@ public partial class DarwinGame
 
     void TickHabitat(float dt)
     {
+        pressureClock -= dt;
+        if (pressureClock <= 0)
+        {
+            pressureClock = Mathf.Max(9f, 14f - Mathf.Min(gen, 6) * .7f);
+            BringPursuer();
+        }
         if (habitat == 2 && CurrentAt(player.t.position).magnitude > .6f && player.vel.sqrMagnitude > .4f) currentRide += dt;
         if (cystT > 0)
         {
@@ -135,6 +143,27 @@ public partial class DarwinGame
             if ((beat + gen) % 2 == 0) OpenCyst();
         }
         if (genAge > 7f && genAge - dt <= 7f) OpenCyst();
+    }
+
+    void BringPursuer()
+    {
+        // A readable hunter approaches from the view edge, leaving the opposite side
+        // open. Its size stays genuinely dangerous even after a rich feeding patch.
+        if (npcs.Count < 3 || graceT > 0 || LearningFirstGeneration && genAge < 18f) return;
+        int slot = npcs.Count - 1 - Mathf.FloorToInt(genAge / 10f) % 3;
+        var hunter = npcs[slot];
+        if (hunter.swallowedBy != null) return;
+        float separation = (hunter.t.position - player.t.position).magnitude;
+        if (hunter.alive && hunter.size > player.size * 1.2f && separation < ViewRadius * 1.1f) return;
+        Respawn(hunter, false);
+        hunter.size = player.size * (1.32f + Mathf.Min(gen, 7) * .025f);
+        hunter.t.localScale = Vector3.one * hunter.size;
+        float side = ((slot + gen) & 1) == 0 ? -1f : 1f;
+        var half = ViewHalf;
+        hunter.t.position = player.t.position + new Vector3(side * half.x * 1.16f, 0, half.y * .28f);
+        hunter.species = gen >= 3 && (slot & 1) == 0 ? 3 : 0;
+        hunter.formidable = true; hunter.huntState = 0; hunter.brainT = 0;
+        hunter.visual.SetEcologyStyle(hunter.species); hunter.visual.ResetMotion();
     }
 
     void OpenBloom(bool notify)
@@ -245,6 +274,7 @@ public partial class DarwinGame
         n.desired = n.wander.normalized;
         float stillCamo = Lv("camo") > 0 && player.vel.sqrMagnitude < .4f ? .72f : 1f;
         float sense = (6.3f + Mathf.Min(gen, 8) * .18f) * (1 - .25f * Lv("camo")) * stillCamo;
+        if (n.formidable) sense = Mathf.Max(sense, ViewHalf.x * 1.45f);
         if (live && hunter && graceT <= 0 && d < sense)
         {
             if (n.species >= 3) n.formidable = true;
@@ -264,7 +294,7 @@ public partial class DarwinGame
                 // Different hunters lead or flank instead of all following one point.
                 Vector3 flank = Vector3.Cross(Vector3.up, to.normalized) * ((n.id & 1) == 0 ? 1 : -1);
                 n.desired = (to + player.vel * .35f + flank * Mathf.Min(1.5f, d * .18f)).normalized;
-                n.swimMult = .72f + .025f * Mathf.Min(gen, 6);
+                n.swimMult = .88f + .016f * Mathf.Min(gen, 6);
             }
             return;
         }

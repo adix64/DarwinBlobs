@@ -2,6 +2,8 @@
 
 28 November 2026. DarwinBlobs only. Version 1.1.0 / Android code 4.
 
+This is the earlier ecosystem-pass record. Its stamped-cell background, three appendage tails and ungated evolution timing are superseded by [the later playtest corrections](CORRECTIONS_20261128.md), which restore connected animated Voronoi structure and a single continuous flagellum, and introduce a recovery after three meaningful evolutions. Historical measurements below retain their original scope.
+
 ## Design audit and resulting rules
 
 The previous game repeated the same growth race in every generation. Prey wandered or fled, predators pursued the player's current position, and uniform nutrients offered little reason to choose a route. Evolution mostly changed numerical advantages. Exponential body growth also reduced speed relative to body length, making later generations progressively slower to traverse.
@@ -69,3 +71,7 @@ The Android verifier is [Tools/verify_living_apk.py](Tools/verify_living_apk.py)
 Final APK verification passes **13/13** aggregate checks, including all five compiled shaders, four instanced material references and matching signing certificates against version 1.0.2. The canonical APK and `../PhoneAPKs/Darwins-Blobs.apk` are byte-identical: **64,399,614 bytes**, SHA-256 `1fbf5d66740df818f47369d221dd4ee0865baea5a33f96746be97ea654dc73b3`. Package ID remains `com.BatGizmoGames.DarwinsBlobs`; version is **1.1.0 / 4**, ARM64 + x86_64, target SDK 36, verified 16 KB alignment. These establish static update prerequisites, not a tested Android save migration.
 
 No physical Android device or emulator is available. Desktop results and static APK checks cannot establish sustained Redmi Note 10 performance, thermals, physical touch feel, or long-session human difficulty. The 60 FPS mobile figure remains a design target.
+
+## Mandatory Android APK distribution (permanent studio rule)
+
+Every successful Android APK build automatically reserves increasing Android/project versions, captures source provenance, verifies package/signature/integrity and publishes `<apkName>_v<versionName>_b<versionCode>.apk` to the studio `PhoneAPKs/` folder. Only its latest verified APK stays there; superseded phone APKs are archived outside that folder before permanent cleanup. The shared distribution write is authorized even for game-only sessions. Preserve application ID, pinned signer and player data; never bypass the build hooks or copy unverified APKs manually. See [the studio convention](../docs/ANDROID_APKS.md) and this game's `AGENTS.md`. Version-specific delivery notes below/above are historical evidence; the distribution receipt identifies the current phone build.

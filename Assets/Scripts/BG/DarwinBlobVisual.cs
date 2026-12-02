@@ -3,20 +3,20 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// Shared opaque geometry. Attention is independent of steering; a fixed 30 Hz rear-anchor
-/// history bends the flagella through water the creature actually crossed. Frame storage is reused.
+/// The owner's single membrane/flagellum silhouette, with independent attention. A fixed
+/// 30 Hz rear-anchor history deforms the supplied body mesh through water already crossed.
 /// </summary>
 public sealed class DarwinBlobVisual : MonoBehaviour
 {
     const int HistoryCount = 24;
     const float HistoryStep = 1f / 30f;
-    static Material jelly, faceMaterial, flagellaMaterial, wake;
-    static Mesh faceMesh, flagellaMesh;
+    static Material jelly, faceMaterial, wake;
+    static Mesh faceMesh;
     static int users;
     static readonly int ColorId = Shader.PropertyToID("_Color"), PhaseId = Shader.PropertyToID("_Phase"), SpeedId = Shader.PropertyToID("_Speed"), GulpId = Shader.PropertyToID("_Gulp");
     static readonly int GazeId = Shader.PropertyToID("_Gaze"), BlinkId = Shader.PropertyToID("_Blink"), StyleId = Shader.PropertyToID("_Style");
     static readonly int Tail1Id = Shader.PropertyToID("_Tail1"), Tail2Id = Shader.PropertyToID("_Tail2"), Tail3Id = Shader.PropertyToID("_Tail3");
-    Renderer body, face, flagella;
+    Renderer body, face;
     Transform bodyT;
     TrailRenderer trail;
     MaterialPropertyBlock block;
@@ -49,9 +49,8 @@ public sealed class DarwinBlobVisual : MonoBehaviour
         if (jelly) return;
         jelly = MakeMaterial("DarwinJelly", "Darwin jelly membrane");
         faceMaterial = MakeMaterial("DarwinFace", "Darwin shared expressive faces");
-        flagellaMaterial = MakeMaterial("DarwinFlagella", "Darwin history-driven flagella");
         wake = BGShaders.Unlit(null, Color.white); wake.name = "Sparse microscopic slipstream"; wake.renderQueue = 1985;
-        faceMesh = BuildFace(); flagellaMesh = BuildFlagella();
+        faceMesh = BuildFace();
     }
 
     static Material MakeMaterial(string resource, string materialName)
@@ -67,7 +66,8 @@ public sealed class DarwinBlobVisual : MonoBehaviour
     {
         var old = root.GetComponent<DarwinBlobVisual>(); if (old) return old;
         Materials();
-        // Retire the old single detached-point deformation. The supplied sphere remains intact.
+        // Keep the original whole-membrane trailing design. Its detached world pivot is
+        // replaced by bounded sampled history; no extra appendage mesh or physics is needed.
         foreach (var legacy in root.GetComponentsInChildren<SquishyTrail>(true)) legacy.enabled = false;
         foreach (var legacy in root.GetComponents<TrailRenderer>()) { legacy.emitting = false; legacy.Clear(); legacy.enabled = false; }
         foreach (string eyeName in new[] { "EyeL", "EyeR" })
@@ -88,9 +88,9 @@ public sealed class DarwinBlobVisual : MonoBehaviour
             v.body = v.bodyT.GetComponent<Renderer>(); v.body.sharedMaterial = jelly;
             v.bodyT.localRotation = Quaternion.identity; v.bodyT.localPosition = new Vector3(0, .04f, 0); v.bodyT.localScale = v.bodyScale;
             v.body.shadowCastingMode = ShadowCastingMode.Off; v.body.receiveShadows = false;
+            v.body.localBounds = new Bounds(new Vector3(0, 0, -1.2f), new Vector3(10, 3, 10));
         }
         v.face = v.AddMesh("Living eyes and mouth", faceMesh, faceMaterial);
-        v.flagella = v.AddMesh("Three swimming flagella", flagellaMesh, flagellaMaterial);
         var wt = new GameObject("Rear wake").transform; wt.SetParent(root, false); wt.localPosition = new Vector3(0, -.27f, -.8f);
         v.trail = wt.gameObject.AddComponent<TrailRenderer>(); v.trail.sharedMaterial = wake;
         v.trail.time = .42f; v.trail.minVertexDistance = .13f; v.trail.widthCurve = AnimationCurve.EaseInOut(0, .19f, 1, 0);
@@ -153,9 +153,9 @@ public sealed class DarwinBlobVisual : MonoBehaviour
         swallowAge = 10; historyAge = 0; historyHead = 0; historySamples = 0; historyInitialized = true;
         Vector3 anchor = transform.TransformPoint(new Vector3(0, .015f, -.65f));
         for (int i = 0; i < HistoryCount; i++) { rearHistory[i] = anchor; headingHistory[i] = transform.forward; }
-        tailWorld1 = transform.TransformPoint(new Vector3(0, .015f, -1.02f));
-        tailWorld2 = transform.TransformPoint(new Vector3(0, .015f, -1.52f));
-        tailWorld3 = transform.TransformPoint(new Vector3(0, .015f, -2.17f));
+        tailWorld1 = transform.TransformPoint(new Vector3(0, .015f, -1.25f));
+        tailWorld2 = transform.TransformPoint(new Vector3(0, .015f, -2.5f));
+        tailWorld3 = transform.TransformPoint(new Vector3(0, .015f, -3.9f));
         tailTip = tailWorld3;
         gazeWorld = transform.forward; eyeGaze = Vector2.zero; ClearAttention();
         if (trail) { trail.Clear(); trail.emitting = false; }
@@ -172,20 +172,21 @@ public sealed class DarwinBlobVisual : MonoBehaviour
         float elongate = style == 2 ? .09f : style == 3 ? .055f : 0;
         bodyT.localScale = Vector3.Scale(bodyScale, new Vector3(1f + gulp * .15f + recoil * .07f + breathe - elongate, 1f + gulp * .27f, 1f - gulp * .09f - recoil * .045f - breathe + elongate));
         UpdateAttention(dt); UpdateBlink(); UpdateHistory(dt);
-        block.Clear(); block.SetColor(ColorId, color); block.SetFloat(PhaseId, phase); block.SetFloat(SpeedId, speed); block.SetFloat(GulpId, gulp);
-        body.SetPropertyBlock(block);
         block.Clear(); block.SetFloat(PhaseId, phase); block.SetFloat(GulpId, gulp);
         block.SetVector(GazeId, new Vector4(eyeGaze.x, eyeGaze.y, saccade, mood)); block.SetFloat(BlinkId, blink);
         face.SetPropertyBlock(block);
         // History targets alone retain old headings, but clipping those targets in the current
         // body frame can jump when the root turns abruptly. Carry the actual curve controls
         // through world space with progressively softer response toward the tip instead.
-        Vector3 p1 = SmoothTailControl(ref tailWorld1, HistoryControl(.10f, .37f, .95f), .95f, 23f, dt);
-        Vector3 p2 = SmoothTailControl(ref tailWorld2, HistoryControl(.24f, .87f, 1.95f), 1.95f, 17f, dt);
-        Vector3 p3 = SmoothTailControl(ref tailWorld3, HistoryControl(.43f, 1.52f, 3.4f), 3.4f, 12f, dt);
-        block.Clear(); block.SetColor(ColorId, color); block.SetFloat(PhaseId, phase); block.SetFloat(SpeedId, speed); block.SetFloat(StyleId, style);
-        block.SetVector(Tail1Id, p1); block.SetVector(Tail2Id, p2); block.SetVector(Tail3Id, p3);
-        flagella.SetPropertyBlock(block); tailTip = transform.TransformPoint(p3); tailStretch = (p3 - new Vector3(0, .015f, -.65f)).magnitude;
+        Vector3 p1 = SmoothTailControl(ref tailWorld1, HistoryControl(.12f, .62f, 1.3f), 1.3f, 23f, dt);
+        Vector3 p2 = SmoothTailControl(ref tailWorld2, HistoryControl(.30f, 1.65f, 2.8f), 2.8f, 17f, dt);
+        Vector3 p3 = SmoothTailControl(ref tailWorld3, HistoryControl(.58f, 2.65f, 4.6f), 4.6f, 12f, dt);
+        block.Clear(); block.SetColor(ColorId, color); block.SetFloat(PhaseId, phase); block.SetFloat(SpeedId, speed); block.SetFloat(GulpId, gulp);
+        // Body controls are expressed in its own scaled frame, matching the owner's mesh.
+        block.SetVector(Tail1Id, bodyT.InverseTransformPoint(transform.TransformPoint(p1)));
+        block.SetVector(Tail2Id, bodyT.InverseTransformPoint(transform.TransformPoint(p2)));
+        block.SetVector(Tail3Id, bodyT.InverseTransformPoint(transform.TransformPoint(p3)));
+        body.SetPropertyBlock(block); tailTip = transform.TransformPoint(p3); tailStretch = (p3 - new Vector3(0, .015f, -.65f)).magnitude;
         if (trail) trail.transform.localPosition = new Vector3(0, -.27f, -.84f - speed * .12f);
     }
 
@@ -270,31 +271,8 @@ public sealed class DarwinBlobVisual : MonoBehaviour
     {
         if (!registered) return; registered = false;
         users = Mathf.Max(0, users - 1); if (users != 0) return;
-        Destroy(jelly); Destroy(faceMaterial); Destroy(flagellaMaterial); Destroy(wake); Destroy(faceMesh); Destroy(flagellaMesh);
-        jelly = faceMaterial = flagellaMaterial = wake = null; faceMesh = flagellaMesh = null;
-    }
-
-    static Mesh BuildFlagella()
-    {
-        const int rings = 14, sides = 4, strands = 3;
-        var vertices = new Vector3[rings * (sides + 1) * strands]; var normals = new Vector3[vertices.Length]; var uv = new Vector2[vertices.Length];
-        var triangles = new int[(rings - 1) * sides * strands * 6]; int ti = 0;
-        for (int strand = 0; strand < strands; strand++)
-        for (int ring = 0; ring < rings; ring++)
-        for (int side = 0; side <= sides; side++)
-        {
-            int k = strand * rings * (sides + 1) + ring * (sides + 1) + side;
-            float u = ring / (float)(rings - 1), angle = side * Mathf.PI * 2 / sides;
-            float radius = .048f * Mathf.Pow(1f - u, .75f) + .004f;
-            normals[k] = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0); vertices[k] = normals[k] * radius; uv[k] = new Vector2(u, strand - 1);
-            if (ring == rings - 1 || side == sides) continue;
-            int next = k + sides + 1;
-            triangles[ti++] = k; triangles[ti++] = next; triangles[ti++] = k + 1;
-            triangles[ti++] = k + 1; triangles[ti++] = next; triangles[ti++] = next + 1;
-        }
-        var mesh = new Mesh { name = "Shared three tapered flagella (210 vertices)" };
-        mesh.vertices = vertices; mesh.normals = normals; mesh.uv = uv; mesh.triangles = triangles;
-        mesh.bounds = new Bounds(new Vector3(0, 0, -1.3f), new Vector3(9, 2, 9)); mesh.UploadMeshData(true); return mesh;
+        Destroy(jelly); Destroy(faceMaterial); Destroy(wake); Destroy(faceMesh);
+        jelly = faceMaterial = wake = null; faceMesh = null;
     }
 
     static Mesh BuildFace()

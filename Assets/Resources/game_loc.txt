@@ -103,3 +103,6 @@ eco_goal_current	Ride a current: {0}/4 seconds	Sigue la corriente: {0}/4 segundo
 eco_goal_hunter	Outsmart a hunter: dodge its strike or eat it	Burla al cazador: esquiva su ataque o cómelo	Supere um caçador: desvie ou coma-o	Déjoue un chasseur : esquive ou mange-le	Überliste einen Jäger: weiche aus oder friss ihn
 eco_goal_shoal	Catch shoal stragglers: {0}/3	Atrapa rezagados: {0}/3	Pegue os atrasados: {0}/3	Attrape les retardataires : {0}/3	Fang Nachzügler: {0}/3
 eco_goal_refuge	Find and eat a golden ancient cyst	Busca y come un quiste dorado	Encontre e coma um cisto dourado	Trouve et mange un kyste doré	Finde und friss eine goldene Zyste
+eco_stabilize	Survive while adapting: {0}s	Sobrevive mientras te adaptas: {0}s	Sobreviva enquanto se adapta: {0}s	Survis pendant ton adaptation : {0}s	Überlebe die Anpassung: {0}s
+dar_lineage_title	A NEW BRANCH OF LIFE	UNA NUEVA RAMA DE VIDA	UM NOVO RAMO DA VIDA	UNE NOUVELLE BRANCHE DE VIE	EIN NEUER ZWEIG DES LEBENS
+dar_lineage_detail	{0} adaptations. Breathe before the next habitat.	{0} adaptaciones. Respira antes del próximo hábitat.	{0} adaptações. Respire antes do próximo habitat.	{0} adaptations. Souffle avant le prochain habitat.	{0} Anpassungen. Ruhe dich vor dem nächsten Lebensraum aus.

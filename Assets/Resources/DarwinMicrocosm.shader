@@ -55,7 +55,7 @@ Shader "Darwin/LivingMicroscope"
                 float2 warp=(flow.rg-.5)*.10+(counter-.5)*.035;
                 float2 wave=sin(p.yx*.21+float2(t*.37+phase,-t*.29-phase))*.006;
                 float2 farUV=p*.021+_FarOrigin.xy+float2(t*.0014,-t*.0008)+warp*.48;
-                half2 farCell=SAMPLE_TEXTURE2D_LOD(_CellAtlas,sampler_CellAtlas,farUV,1.5).rg;
+                half2 farCell=SAMPLE_TEXTURE2D(_CellAtlas,sampler_CellAtlas,farUV).rg;
                 float2 nearUV=p*.035+_NearOrigin.xy+float2(-t*.0018,t*.0012)+warp+wave;
                 half2 nearCell=SAMPLE_TEXTURE2D(_CellAtlas,sampler_CellAtlas,nearUV).rg;
                 // The organisms drift across tissue instead of being painted on a common plane.
@@ -80,9 +80,9 @@ Shader "Darwin/LivingMicroscope"
                 half shimmer=.78h+.22h*sin(t*1.3+phase+counter.x*7);
                 half cloud=flow.b*.25h+counter.x*.4h;
                 half3 color=_DeepColor.rgb+_MembraneColor.rgb*cloud*.025h;
-                color+=_MembraneColor.rgb*(farCell.r*.075h+farCell.g*.043h)*pulse;
+                color+=_MembraneColor.rgb*(farCell.r*.20h+farCell.g*.05h)*pulse;
                 // A broad defocused halo and a finer membrane provide optical depth without blur passes.
-                color+=lerp(_MembraneColor.rgb,_OrganismColor.rgb,.14h)*(nearCell.r*.155h+nearCell.g*.078h)*shimmer;
+                color+=lerp(_MembraneColor.rgb,_OrganismColor.rgb,.14h)*(nearCell.r*.11h+nearCell.g*.045h)*shimmer;
                 color+=_OrganismColor.rgb*swimmer*(.17h+_Motion.z*.055h)*pulse;
                 color+=half3(.45,.69,.64)*mote*.29h*shimmer;
                 color+=_MembraneColor.rgb*lane*lane*.036h*_Current.w;

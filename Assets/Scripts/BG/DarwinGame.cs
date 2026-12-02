@@ -46,6 +46,8 @@ public partial class DarwinGame : BGGame
     TextMeshProUGUI genLabel, sizeLabel, scoreT, coinsT; Image growBar, timeBar; Button dashBtn; RectTransform cardLayer;
     Vector2 origin; bool drag; Vector3 inputDir;
     float runAge; int worldSeed; B tutorialPredator; float avoidStartDistance;
+    bool evolutionCommitted, lineageMilestonePending;
+    float pressureClock;
     TextMeshProUGUI announcement;
     const int FoodCount = 90;
     public int DiagnosticGeneration => gen;
@@ -88,6 +90,13 @@ public partial class DarwinGame : BGGame
     public float DiagnosticCurrentStrength => CurrentAt(player.t.position).magnitude;
     public bool DiagnosticChoosing => choosing;
     public DarwinBlobVisual DiagnosticPlayerVisual => player.visual;
+    public float DiagnosticGenerationAge => genAge;
+    public float DiagnosticMinimumStageSeconds => MinimumStageSeconds;
+    public float DiagnosticSwimSpeed => BaseSpeed(player.size) * (1 + .15f * Lv("flagella"));
+    float MinimumStageSeconds => Mathf.Min(28f, 22f + Mathf.Max(0, gen - 1) * 2f);
+    bool EvolutionReady => playing && !choosing && !evolutionCommitted && player.alive
+        && genAge >= MinimumStageSeconds && player.size >= targetSize && ObjectiveReady;
+    bool LearningFirstGeneration => gen == 1 && flow != null && !flow.Done;
 
     // ---- tutorial ----
     BGTutorialFlow flow;
@@ -156,7 +165,7 @@ public partial class DarwinGame : BGGame
 
     void ResetWorld(float pSize)
     {
-        player.size = pSize; player.t.position = new Vector3(0, player.t.position.y, 0); player.vel = Vector3.zero;
+        player.size = startSize = pSize; player.t.position = new Vector3(0, player.t.position.y, 0); player.vel = Vector3.zero;
         player.alive = true; bloomActive = false; cystT = 0; graceT = 4f;
         cam.transform.position = new Vector3(0, camH, 0);
         player.t.localScale = Vector3.one * pSize; player.visual.ResetMotion();
@@ -169,7 +178,7 @@ public partial class DarwinGame : BGGame
             {
                 float a = i * 2.399963f; float d = 2.5f + (i % 4) * .75f;
                 n.t.position = player.t.position + new Vector3(Mathf.Cos(a) * d * .72f, 0, Mathf.Sin(a) * d);
-                n.size = pSize * (.43f + (i % 3) * .045f);
+                n.size = pSize * (.51f + (i % 3) * .055f);
                 n.vel = Vector3.zero; n.wander = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
                 n.t.localScale = Vector3.one * n.size;
             }
@@ -190,9 +199,12 @@ public partial class DarwinGame : BGGame
         float dist = anywhere ? URandom.Range(.55f, 1.5f) : URandom.Range(1.18f, 1.5f);
         var p = player.t.position + new Vector3(Mathf.Cos(ang) * half.x, 0, Mathf.Sin(ang) * half.y) * dist;
         n.t.position = p; n.alive = true; n.swallowedBy = null; n.t.gameObject.SetActive(true);
-        float ps = player.size; float roll = URandom.value;
+        // Prey is a stable ecosystem resource, not a multiplicative copy of the player's
+        // current size. The old relative respawns fed an escalating growth/zoom loop.
+        float ps = Mathf.Max(.8f, startSize); float roll = URandom.value;
         float preyChance = gen <= 1 ? .72f : Mathf.Lerp(.63f, .49f, Mathf.Clamp01((gen - 2) / 6f));
         n.size = roll < preyChance ? URandom.Range(.38f, .72f) * ps : roll < .82f ? URandom.Range(.9f, 1.08f) * ps : URandom.Range(1.3f, 1.65f) * ps;
+        if (n.id >= npcs.Count - 3 && npcs.Count > 5) n.size = player.size * URandom.Range(1.3f, 1.55f);
         if (anywhere && n.size > ps * 1.15f)
         {
             float safe = Mathf.Max(half.x * 1.25f, ps * 7f);
@@ -232,6 +244,7 @@ public partial class DarwinGame : BGGame
         worldEpoch++;
         foreach (var m in muts) m.lv = 0;
         eaten = foodEaten = 0; dashCd = dashT = runAge = 0; drag = false; inputDir = Vector3.zero; motionMode = null;
+        lineageMilestonePending = evolutionCommitted = false;
         gen = 1; lineageScale = 1; hunterTells = hunterLunges = bloomCollected = encounterMask = bloomSerial = 0;
         worldSeed = URandom.Range(1, int.MaxValue); gen1EatenAtEnd = 0; ResetWorld(1f); player.t.gameObject.SetActive(true); player.alive = true;
         tutAvoidShown = false; tutGrowShown = false;
@@ -242,7 +255,8 @@ public partial class DarwinGame : BGGame
     void StartGen(int g)
     {
         if (g > 1) RecenterGeneration();
-        gen = g; startSize = player.size; targetSize = player.size * BGRemote.F("darwin_growth_per_gen", 1.6f);
+        gen = g; evolutionCommitted = false; startSize = player.size;
+        targetSize = player.size * (BGRemote.F("darwin_growth_per_gen", 1.6f) + Mathf.Min(.2f, Mathf.Max(0, g - 1) * .02f));
         genLen = BGRemote.F("darwin_gen_seconds", 70f); genT = genLen; spikesLeft = Lv("spikes");
         BeginHabitat();
         BGRun.Max("generation", g);
@@ -286,7 +300,11 @@ public partial class DarwinGame : BGGame
         float dt = Time.deltaTime;
         if (!BGShell.I) return;
         bool live = playing && !choosing && BGShell.I.Current == BGShell.State.Playing;
-        if (BGShell.I.Current == BGShell.State.Paused || choosing) return;
+        if (BGShell.I.Current == BGShell.State.Paused || BGShell.I.Current == BGShell.State.Recovery || choosing) return;
+        if (live && lineageMilestonePending && BGShell.I.TryMilestone(
+            BGLoc.T("dar_lineage_title", "A NEW BRANCH OF LIFE"),
+            BGLoc.F("dar_lineage_detail", "{0} adaptations. Breathe before the next habitat.", gen - 1)))
+        { lineageMilestonePending = false; return; }
         if (live) ReadInput(); else inputDir = new Vector3(Mathf.Sin(Time.time * 0.4f), 0, Mathf.Cos(Time.time * 0.3f));
         if (live) { genAge += dt; graceT = Mathf.Max(0, graceT - dt); TickHabitat(dt); }
         // player motion
@@ -332,7 +350,7 @@ public partial class DarwinGame : BGGame
         genT -= dt; runAge += dt;
         // tutorial steps
         UpdateTutorial(dt);
-        if (player.size >= targetSize && ObjectiveReady) Evolve();
+        if (EvolutionReady) Evolve();
         else if (genT <= 0) Die("starved");
         hudClock -= dt; if (hudClock <= 0) { hudClock = .1f; UpdateHud(); }
     }
@@ -458,7 +476,9 @@ public partial class DarwinGame : BGGame
     }
 
     float EatRatio(bool playerEats) => playerEats ? 1.15f - 0.06f * Lv("mouth") : 1.15f;
-    static float BaseSpeed(float s) => 4.2f / Mathf.Pow(s, 0.35f) + 0.6f;
+    // Microscope magnification resets every evolution. Bound the within-stage drag too,
+    // including food-web giants, so extended play never produces nearly stationary blobs.
+    static float BaseSpeed(float s) => 4.2f / Mathf.Pow(Mathf.Clamp(s, .6f, 2.5f), .28f) + .6f;
     void Move(B b, float dt)
     {
         b.t.position += b.vel * dt;
@@ -490,7 +510,7 @@ public partial class DarwinGame : BGGame
         if (d > touch) return;
         if (player.size > n.size * EatRatio(true))
         {
-            Grow(player, n.size * n.size * (gen <= 1 ? .55f : .36f) * (1 + 0.15f * Lv("metab"))); eaten++; BGRun.Add("blobs_eaten"); BGRun.Score += Mathf.RoundToInt(100 * n.size * Mathf.Sqrt(lineageScale));
+            Grow(player, n.size * n.size * (gen <= 1 ? .70f : .36f) * (1 + 0.15f * Lv("metab"))); eaten++; BGRun.Add("blobs_eaten"); BGRun.Score += Mathf.RoundToInt(100 * n.size * Mathf.Sqrt(lineageScale));
             if (n.species == 1) shoalMeals++;
             if (n.formidable) evadedLunges++;
             if (eaten % 3 == 0) BGRun.Coins++;
@@ -499,7 +519,14 @@ public partial class DarwinGame : BGGame
         }
         else if (n.size > player.size * EatRatio(false))
         {
-            if (graceT > 0) { n.vel = (n.t.position - player.t.position).normalized * 4f; return; }
+            if (graceT > 0 || LearningFirstGeneration && genAge < 30f)
+            {
+                // A new player gets one brief learning window to perform the real escape
+                // and mutation actions. Completed onboarding never receives this grace.
+                var away = (n.t.position - player.t.position).normalized;
+                n.vel = away * 4f; n.wander = n.desired = away;
+                n.huntState = 3; n.stateT = 1.5f; return;
+            }
             if (spikesLeft > 0) { spikesLeft--; n.size *= 0.7f; graceT = 1.3f; BGAudio.Synth("bonk", 0.8f); BGHaptics.Heavy(); BGJuice.Shake(0.3f); player.vel = -(n.t.position - player.t.position).normalized * 8f; BGOverlay.I.Float(player.t.position, BGLoc.T("spiked", "SPIKED!"), BGUI.Accent2, 70, cam); return; }
             // The predator visibly engulfs the player before the continue screen appears.
             n.visual.Swallow(); Die("eaten");
@@ -542,13 +569,17 @@ public partial class DarwinGame : BGGame
     // ============================================================ EVOLUTION
     void Evolve()
     {
+        // One commitment per generation, even with several simultaneous meals or a stale
+        // callback. Earned biomass remains on the organism while it completes adaptation.
+        if (!EvolutionReady) return;
+        evolutionCommitted = choosing = true;
         // Log gen1 eaten count for difficulty tracking
         if (gen == 1) { gen1EatenAtEnd = eaten; Debug.Log("BG_RESULT darwin_gen1_eaten=" + gen1EatenAtEnd); }
         BGRun.Score += 200 * gen; BGRun.Coins += 3 + gen; BGRun.Add("evolutions");
         BGAudio.Synth("success", 0.9f); BGHaptics.Success(); BGOverlay.Flash(new Color(0.6f, 1f, 0.6f, 0.4f)); BGJuice.Shake(0.2f);
-        choosing = true; Time.timeScale = 0;
+        Time.timeScale = 0;
         var pool = muts.FindAll(m => m.lv < m.max); var pick = new List<Mut>();
-        if (pool.Count == 0) { choosing = false; Time.timeScale = 1; StartGen(gen + 1); return; }
+        if (pool.Count == 0) { choosing = false; Time.timeScale = 1; AdvanceGeneration(); return; }
         while (pick.Count < 3 && pool.Count > 0) { var m = pool[URandom.Range(0, pool.Count)]; pool.Remove(m); pick.Add(m); }
         cardLayer = BGUI.Rect(BGShell.I.Root, "Mutations"); BGUI.Stretch(cardLayer);
         var dim = cardLayer.gameObject.AddComponent<Image>(); dim.color = new Color(0, 0.05f, 0.03f, 0.72f);
@@ -586,7 +617,15 @@ public partial class DarwinGame : BGGame
         BGAudio.Synth("unlock", 0.8f);
         if (cardLayer) Destroy(cardLayer.gameObject);
         choosing = false; Time.timeScale = 1;
-        StartGen(gen + 1);
+        AdvanceGeneration();
+    }
+    void AdvanceGeneration()
+    {
+        int completed = gen;
+        StartGen(completed + 1);
+        // Three meaningful adaptations precede the hunter habitat in the first cycle.
+        // Ordinary seeded runs reached this boundary in roughly 82–108 seconds.
+        if (completed % 3 == 0) lineageMilestonePending = true;
     }
     void Dash() { if (dashCd > 0 || Lv("dash") == 0 || !playing) return; dashT = 0.35f; dashCd = 3.5f - 0.8f * Lv("dash"); BGAudio.Synth("whoosh", 0.8f); BGHaptics.Light(); }
 
@@ -637,7 +676,8 @@ public partial class DarwinGame : BGGame
         if (!genLabel) return;
         string gt = BGLoc.F("gen_n", "GENERATION {0}", gen); if (cachedGenText != gt) { cachedGenText = gt; genLabel.text = gt; }
         growBar.fillAmount = Mathf.Clamp01((player.size - startSize) / Mathf.Max(0.01f, targetSize - startSize));
-        sizeLabel.text = player.size >= targetSize && !ObjectiveReady ? BGLoc.T("eco_adapt", "ADAPT") : BGLoc.T("evolve_bar", "EVOLVE");
+        sizeLabel.text = player.size >= targetSize && (!ObjectiveReady || genAge < MinimumStageSeconds)
+            ? BGLoc.T("eco_adapt", "ADAPT") : BGLoc.T("evolve_bar", "EVOLVE");
         timeBar.fillAmount = genT / genLen; timeBar.color = genT < 10 ? BGUI.Danger : BGUI.Accent2;
         if (cachedScore != BGRun.Score) { cachedScore = BGRun.Score; scoreT.text = BGUI.Num(cachedScore); }
         if (cachedCoins != BGRun.Coins) { cachedCoins = BGRun.Coins; coinsT.text = cachedCoins.ToString(); }

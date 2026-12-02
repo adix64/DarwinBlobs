@@ -1,4 +1,5 @@
 using System;
+using BatGizmo;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -56,7 +57,9 @@ public sealed class DarwinMicrocosm : MonoBehaviour
     public int DiagnosticDraws => material ? 1 : 0;
     public int DiagnosticLayerCount => 4;
     public int DiagnosticShaderSamples => 6;
-    public int DiagnosticTextureBytes => 256 * 256 * 4 * 4 / 3 + 64 * 64 * 4 * 4 / 3;
+    public int DiagnosticTextureBytes => 512 * 512 * 4 * 4 / 3 + 64 * 64 * 4 * 4 / 3;
+    public int DiagnosticAtlasSize => atlas ? atlas.width : 0;
+    public bool DiagnosticFiltered => atlas && atlas.mipmapCount > 1 && atlas.filterMode == FilterMode.Trilinear;
     public int DiagnosticSeed => habitatSeed;
     public int DiagnosticGeneration => generation;
     public int DiagnosticEncounter => encounter;
@@ -172,18 +175,26 @@ public sealed class DarwinMicrocosm : MonoBehaviour
 
     static Texture2D MakeCellAtlas()
     {
-        const int size = 256;
+        const int size = 512;
         var rng = new System.Random(19760418);
-        var membranes = new Cell[24]; var swimmers = new Cell[21]; var specks = new Cell[83];
-        for (int i = 0; i < membranes.Length; i++)
-            membranes[i] = new Cell { x = (i % 5 + RandomRange(rng,.15f,.85f)) / 5, y = (i / 5 + RandomRange(rng,.15f,.85f)) / 5,
-                rx = RandomRange(rng,.059f,.105f), ry = RandomRange(rng,.052f,.097f), phase = RandomRange(rng,0,6.28f), angle = RandomRange(rng,0,6.28f) };
+        var swimmers = new Cell[21]; var specks = new Cell[83];
         for (int i = 0; i < swimmers.Length; i++)
             swimmers[i] = new Cell { x = (float)rng.NextDouble(), y = (float)rng.NextDouble(), rx = RandomRange(rng,.014f,.031f), ry = RandomRange(rng,.009f,.018f), phase = RandomRange(rng,0,6.28f), angle = RandomRange(rng,0,6.28f) };
         for (int i = 0; i < specks.Length; i++)
             specks[i] = new Cell { x = (float)rng.NextDouble(), y = (float)rng.NextDouble(), rx = RandomRange(rng,.0018f,.006f), phase = RandomRange(rng,.18f,.9f) };
         var r = new float[size * size]; var g = new float[size * size]; var b = new float[size * size]; var a = new float[size * size];
-        foreach (var c in membranes) Stamp(c, size, r, g, false);
+        // Restore the connected cellular geometry from the successful 3dde0cc/37f13c8
+        // revision, rather than the later stamped oval replacement. Two optical depths
+        // reuse this periodic field, while the newer bacteria remain in the blue channel.
+        const int cells = 8;
+        for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)
+        {
+            var worley = BGNoise.Worley((x + .5f) / size * cells, (y + .5f) / size * cells, 19760418, .86f, cells);
+            float gap = worley.y - worley.x;
+            int at = y * size + x;
+            r[at] = Mathf.Exp(-gap * 34f) * .82f + Mathf.Exp(-gap * 8f) * .18f;
+            g[at] = Mathf.Exp(-worley.x * worley.x * 90f) * .75f + worley.z * .035f;
+        }
         foreach (var c in swimmers) Stamp(c, size, b, null, true);
         foreach (var c in specks)
         {
@@ -199,7 +210,7 @@ public sealed class DarwinMicrocosm : MonoBehaviour
         }
         var pixels = new Color32[size*size];
         for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color(r[i],g[i],b[i],a[i]);
-        var texture = new Texture2D(size,size,TextureFormat.RGBA32,true,true) { name="Original microscope membranes / nuclei / swimmers / motes", wrapMode=TextureWrapMode.Repeat, filterMode=FilterMode.Bilinear, anisoLevel=0 };
+        var texture = new Texture2D(size,size,TextureFormat.RGBA32,true,true) { name="Restored Worley membranes / nuclei / bacteria / motes", wrapMode=TextureWrapMode.Repeat, filterMode=FilterMode.Trilinear, anisoLevel=1 };
         texture.SetPixels32(pixels); texture.Apply(true,true); return texture;
     }
 

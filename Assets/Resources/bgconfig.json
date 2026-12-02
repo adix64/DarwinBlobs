@@ -3,8 +3,8 @@
  "title": "Darwin's Blobs",
  "tagline": "Eat. Evolve. Survive.",
  "packageName": "com.BatGizmoGames.DarwinsBlobs",
- "versionName": "1.1.0",
- "versionCode": 4,
+ "versionName": "1.1.2",
+ "versionCode": 6,
  "fontResource": "BGFonts/Sniglet-ExtraBold",
  "colorBg": "#0B1A14",
  "colorPanel": "#13291F",
@@ -48,7 +48,8 @@
    "name": "Natural Selection",
    "desc": "Evolve once",
    "stat": "best_generation",
-   "target": 2
+   "target": 2,
+   "retired": true
   },
   {
    "id": "gen_5",
@@ -76,7 +77,8 @@
    "name": "First Bite",
    "desc": "Eat another blob",
    "stat": "blobs_eaten",
-   "target": 1
+   "target": 1,
+   "retired": true
   },
   {
    "id": "eat_200",
@@ -104,14 +106,16 @@
    "name": "Mutant",
    "desc": "Gain 25 mutations",
    "stat": "mutations",
-   "target": 25
+   "target": 25,
+   "retired": true
   },
   {
    "id": "score_3000",
    "name": "Thriving",
    "desc": "Score 3,000 in one run",
    "stat": "best_score",
-   "target": 3000
+   "target": 3000,
+   "retired": true
   },
   {
    "id": "score_15000",
@@ -125,14 +129,16 @@
    "name": "Many Lineages",
    "desc": "Play 50 runs",
    "stat": "runs",
-   "target": 50
+   "target": 50,
+   "retired": true
   },
   {
    "id": "style",
    "name": "New Species",
    "desc": "Buy something in the shop",
    "stat": "items_bought",
-   "target": 1
+   "target": 1,
+   "retired": true
   }
  ],
  "missions": [
