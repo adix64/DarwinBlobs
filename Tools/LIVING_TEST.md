@@ -7,7 +7,7 @@ so the ordinary SDK suite does not run concurrently. The fixture refuses to
 wipe a save unless the isolation argument is present. It also hashes the
 normal save and backup before and after its checks.
 
-Example (PowerShell, from `D:\BatGizmoGames\DarwinBlobs`):
+Example (PowerShell, from `D:\BatGizmoGames\spermville`):
 
 ```powershell
 & 'D:\BatGizmoGames\BatGizmoBuilds\_win\darwinblobs\darwinblobs.exe' `

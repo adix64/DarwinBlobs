@@ -1,4 +1,4 @@
-# Darwin's Blobs: agent instructions
+# Spermville: agent instructions
 
 This repository is game `darwinblobs` in the Bat Gizmo Games studio workspace. Its Android registration is `phone-apk.json`. Preserve current branch, gameplay, assets, saves and ongoing parallel work.
 

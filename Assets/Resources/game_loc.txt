@@ -46,7 +46,7 @@ achq_score_3000	A thriving speck can change the current.
 achq_score_15000	Dominance is borrowed from the next predator.
 achq_runs_50	Extinction never erased your curiosity.
 achq_style	A new colour is another way to belong.
-title	DARWIN'S BLOBS	DARWIN'S BLOBS	DARWIN'S BLOBS	DARWIN'S BLOBS	DARWIN'S BLOBS
+title	Spermville	Spermville	Spermville	Spermville	Spermville
 tagline	Eat. Evolve. Survive.	Come. Evoluciona. Sobrevive.	Coma. Evolua. Sobreviva.	Mange. Évolue. Survis.	Fressen. Entwickeln. Überleben.
 extinct	EXTINCT!	¡EXTINTO!	EXTINTO!	ÉTEINT !	AUSGESTORBEN!
 dar_results	Generation {0}  •  Blobs eaten {1}  •  Size {2}	Generación {0}  •  Comidos {1}  •  Tamaño {2}	Geração {0}  •  Comidos {1}  •  Tamanho {2}	Génération {0}  •  Mangés {1}  •  Taille {2}	Generation {0}  •  Gefressen {1}  •  Größe {2}

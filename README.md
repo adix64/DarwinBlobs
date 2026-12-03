@@ -1,6 +1,8 @@
-# Darwin's Blobs
+# Spermville
 
 Unity game `darwinblobs` in the Bat Gizmo Games studio workspace.
+
+Official title: **Spermville**. Canonical project/repository slug and artifact prefix: `spermville`. Android application ID and existing player/service identities are preserved; see [the naming migration](BRANDING_MIGRATION.md).
 
 The latest playtest corrections restore the animated Voronoi field and continuous single flagellum, retain newer bacteria/eyes, stabilize evolution and movement, and provide recovery after three meaningful evolutions. See [implementation and desktop evidence](CORRECTIONS_20261128.md); earlier living-ecosystem notes are historical.
 
