@@ -9,7 +9,7 @@ public partial class DarwinGame
     public Transform DiagnosticBloomTarget => food[CystIndex].gameObject.activeSelf ? food[CystIndex] : null;
     public bool DiagnosticObjectiveReady => ObjectiveReady;
     bool ObjectiveReady => gen <= 1 || (habitat == 1 ? foodEaten - genFoodStart >= 7 || cystThisGen :
-        habitat == 2 ? currentRide >= 4f : habitat == 3 ? evadedLunges > 0 : habitat == 4 ? shoalMeals >= 3 : habitat == 5 ? cystThisGen : true);
+        habitat == 2 ? SpermvilleEcologyPlan.CurrentObjective(currentRide) : habitat == 3 ? evadedLunges > 0 : habitat == 4 ? shoalMeals >= 3 : habitat == 5 ? cystThisGen : true);
     bool cystThisGen;
     string ObjectiveText()
     {
@@ -58,6 +58,7 @@ public partial class DarwinGame
 
     void BeginHabitat()
     {
+        if (seededEcology != null) { BeginSeededVisit(); return; }
         habitat = (gen - 1) % 6; encounterMask |= 1 << habitat;
         genAge = thinkClock = 0; pressureClock = 8f; bloomSerial = 0; graceT = 3f; cystT = 0; bloomActive = false;
         genFoodStart = foodEaten; shoalMeals = evadedLunges = 0; currentRide = 0; cystThisGen = false;
@@ -108,6 +109,7 @@ public partial class DarwinGame
     Vector3 CurrentAt(Vector3 p)
     {
         if (gen < 3 || !playing) return Vector3.zero;
+        if (seededEcology != null) return SeededCurrentAt(p);
         bool active = habitat == 2 || (gen > 6 && habitat == 4);
         if (!active) return Vector3.zero;
         // Broad lanes: predictable drift with quiet gaps, never a turbulent input fight.
@@ -119,6 +121,7 @@ public partial class DarwinGame
 
     void TickHabitat(float dt)
     {
+        if (seededEcology != null) { TickSeededVisit(dt); return; }
         pressureClock -= dt;
         if (pressureClock <= 0)
         {
@@ -185,9 +188,10 @@ public partial class DarwinGame
     void CollectCyst()
     {
         cystT = 0; food[CystIndex].gameObject.SetActive(false); bloomCollected++; cystThisGen = true;
-        Grow(player, .19f * (1 + .3f * Lv("metab"))); genT = Mathf.Min(genLen, genT + 7f);
+        Grow(player, SpermvilleEcologyPlan.CystArea(Lv("metab"))); genT = Mathf.Min(genLen, genT + 7f);
         graceT = Mathf.Max(graceT, 2.4f); player.visual.Swallow(.85f);
-        BGRun.Score += 60 * gen; BGRun.Add("cysts"); BGAudio.Synth("unlock", .55f, 1.3f);
+        if (seededEcology == null) { BGRun.Score += 60 * gen; BGRun.Add("cysts"); }
+        BGAudio.Synth("unlock", .55f, 1.3f);
         BGOverlay.I.Float(player.t.position, BGLoc.T("eco_cyst", "ANCIENT CYST  +7s"), new Color(1f, .85f, .3f), 48, cam);
     }
 
@@ -225,16 +229,20 @@ public partial class DarwinGame
             if (n.huntState == 1)
             {
                 multiplier = .08f;
-                if (n.stateT <= 0) { n.huntState = 2; n.stateT = .65f; hunterLunges++; }
+                if (n.stateT <= 0) { n.huntState = 2; n.stateT = SpermvilleEcologyPlan.LungeSeconds; hunterLunges++; }
             }
             else if (n.huntState == 2)
             {
                 n.desired = n.strikeDir; multiplier = 1.65f;
                 if (n.stateT <= 0)
                 {
-                    n.huntState = 3; n.stateT = 1.7f;
+                    n.huntState = 3; n.stateT = SpermvilleEcologyPlan.RecoverSeconds;
                     float miss = (player.t.position - n.t.position).magnitude;
-                    if (live && player.alive && graceT <= 0 && miss > (player.size + n.size) * .4f && miss < 6f) evadedLunges++;
+                    if (live && player.alive && graceT <= 0 && miss > SpermvilleEcologyPlan.ContactRadius(player.size, n.size) && miss < 6f)
+                    {
+                        evadedLunges++;
+                        if (seededEcology != null && n.id == SpermvilleEcologyPlan.Creatures - 1) seededNearMisses++;
+                    }
                 }
             }
             else if (n.huntState == 3)
@@ -260,7 +268,7 @@ public partial class DarwinGame
     {
         Vector3 to = player.t.position - n.t.position; float d = to.magnitude;
         bool prey = player.size > n.size * EatRatio(true), hunter = n.size > player.size * EatRatio(false);
-        float preySpeed = BGRemote.F("darwin_prey_speed_mult", .52f);
+        float preySpeed = seededEcology == null ? BGRemote.F("darwin_prey_speed_mult", .52f) : .52f;
         n.swimMult = prey ? preySpeed + (gen > 1 ? .055f * Mathf.Min(gen - 1, 4) : 0) : .7f;
         n.wanderT -= .17f;
         if (n.wanderT <= 0)
@@ -285,7 +293,7 @@ public partial class DarwinGame
                 n.desired = to.normalized;
                 if (d < (n.species == 4 ? 4.2f : 5.1f))
                 {
-                    n.huntState = 1; n.stateT = .85f;
+                    n.huntState = 1; n.stateT = SpermvilleEcologyPlan.WindupSeconds;
                     n.strikeDir = (to + player.vel * .22f).normalized; hunterTells++;
                 }
             }
@@ -315,10 +323,10 @@ public partial class DarwinGame
             }
         }
         n.fleeRest = Mathf.Max(0, n.fleeRest - .17f);
-        bool fleePlayer = live && prey && d < sense * BGRemote.F("darwin_prey_detect", .4f);
+        bool fleePlayer = live && prey && d < sense * (seededEcology == null ? BGRemote.F("darwin_prey_detect", .4f) : .4f);
         if ((fleePlayer || threat != null) && n.fleeRest <= 0)
         {
-            if (n.fleeDur <= 0) n.fleeDur = BGRemote.F("darwin_prey_flee_time", 1.1f);
+            if (n.fleeDur <= 0) n.fleeDur = seededEcology == null ? BGRemote.F("darwin_prey_flee_time", 1.1f) : 1.1f;
             Vector3 away = fleePlayer ? -to : n.t.position - threat.t.position;
             // Darters jink, then tire. A wide turn cuts across their escape rather than
             // requiring the player to win an endless straight-line speed contest.

@@ -43,6 +43,7 @@ public partial class DarwinGame : BGGame
     GameObject npcTemplate; Material foodMat; Camera cam; MaterialPropertyBlock mpb; Color playerColor;
     bool playing, choosing; int gen, eaten, foodEaten, spikesLeft, gen1EatenAtEnd; float genT, genLen, targetSize, startSize, dashCd, dashT, camH;
     int worldEpoch;
+    static bool classicFixtureSeedApplied;
     TextMeshProUGUI genLabel, sizeLabel, scoreT, coinsT; Image growBar, timeBar; Button dashBtn; RectTransform cardLayer;
     Vector2 origin; bool drag; Vector3 inputDir;
     float runAge; int worldSeed; B tutorialPredator; float avoidStartDistance;
@@ -93,7 +94,7 @@ public partial class DarwinGame : BGGame
     public float DiagnosticGenerationAge => genAge;
     public float DiagnosticMinimumStageSeconds => MinimumStageSeconds;
     public float DiagnosticSwimSpeed => BaseSpeed(player.size) * (1 + .15f * Lv("flagella"));
-    float MinimumStageSeconds => Mathf.Min(28f, 22f + Mathf.Max(0, gen - 1) * 2f);
+    float MinimumStageSeconds => SpermvilleEcologyPlan.AdaptationSeconds(gen);
     bool EvolutionReady => playing && !choosing && !evolutionCommitted && player.alive
         && genAge >= MinimumStageSeconds && player.size >= targetSize && ObjectiveReady;
     bool LearningFirstGeneration => gen == 1 && flow != null && !flow.Done;
@@ -195,6 +196,7 @@ public partial class DarwinGame : BGGame
     float ViewRadius => ViewHalf.y;
     void Respawn(B n, bool anywhere)
     {
+        if (seededEcology != null) { RespawnSeededCreature(n); return; }
         float ang = URandom.value * Mathf.PI * 2; var half = ViewHalf;
         float dist = anywhere ? URandom.Range(.55f, 1.5f) : URandom.Range(1.18f, 1.5f);
         var p = player.t.position + new Vector3(Mathf.Cos(ang) * half.x, 0, Mathf.Sin(ang) * half.y) * dist;
@@ -221,6 +223,7 @@ public partial class DarwinGame : BGGame
     }
     void RespawnFood(int i, bool anywhere)
     {
+        if (seededEcology != null) { RespawnSeededFood(i); return; }
         var half = ViewHalf; float ang = URandom.value * Mathf.PI * 2; float d = anywhere ? Mathf.Sqrt(URandom.Range(.01f, 1.4f)) : URandom.Range(1.1f, 1.5f);
         food[i].position = player.t.position + new Vector3(Mathf.Cos(ang) * half.x * d, 0, Mathf.Sin(ang) * half.y * d);
         if (bloomActive && i < 36)
@@ -234,6 +237,8 @@ public partial class DarwinGame : BGGame
     // ============================================================ FLOW
     public override void OnMenu()
     {
+        ClearSeededEcology();
+        seededEcologySelection = null;
         worldEpoch++;
         playing = false; if (flow != null) flow.HideHand(); if (cardLayer) Destroy(cardLayer.gameObject);
         choosing = false; Time.timeScale = 1; player.alive = true; player.t.gameObject.SetActive(true);
@@ -246,6 +251,22 @@ public partial class DarwinGame : BGGame
         eaten = foodEaten = 0; dashCd = dashT = runAge = 0; drag = false; inputDir = Vector3.zero; motionMode = null;
         lineageMilestonePending = evolutionCommitted = false;
         gen = 1; lineageScale = 1; hunterTells = hunterLunges = bloomCollected = encounterMask = bloomSerial = 0;
+        if (StartSeededEcology()) return;
+        // Stabilize the ordinary tutorial fixture without changing Classic or its retry.
+        if (!classicFixtureSeedApplied && BGAutoTest.Started && BG.HasArg("-bgautotest") && BG.HasArg("-darwinclassicseed"))
+        {
+            const int seed = 731;
+            if (BG.ArgValue("-darwinclassicseed") != "731" ||
+                Array.FindAll(Environment.GetCommandLineArgs(), arg => arg == "-darwinclassicseed").Length != 1)
+            {
+                Debug.LogError("BG_RESULT darwin_classic_fixture_seed invalid; expected a single value of 731");
+                Application.Quit(1);
+                return;
+            }
+            URandom.InitState(seed);
+            classicFixtureSeedApplied = true;
+            Debug.Log("BG_RESULT darwin_classic_fixture_seed=731");
+        }
         worldSeed = URandom.Range(1, int.MaxValue); gen1EatenAtEnd = 0; ResetWorld(1f); player.t.gameObject.SetActive(true); player.alive = true;
         tutAvoidShown = false; tutGrowShown = false;
         // Set up 4-step tutorial flow
@@ -256,12 +277,14 @@ public partial class DarwinGame : BGGame
     {
         if (g > 1) RecenterGeneration();
         gen = g; evolutionCommitted = false; startSize = player.size;
-        targetSize = player.size * (BGRemote.F("darwin_growth_per_gen", 1.6f) + Mathf.Min(.2f, Mathf.Max(0, g - 1) * .02f));
-        genLen = BGRemote.F("darwin_gen_seconds", 70f); genT = genLen; spikesLeft = Lv("spikes");
+        targetSize = player.size * (seededEcology == null
+            ? BGRemote.F("darwin_growth_per_gen", 1.6f) + Mathf.Min(.2f, Mathf.Max(0, g - 1) * .02f)
+            : SpermvilleEcologyPlan.TargetSize(g));
+        genLen = seededEcology == null ? BGRemote.F("darwin_gen_seconds", 70f) : 70f; genT = genLen; spikesLeft = Lv("spikes");
         BeginHabitat();
-        BGRun.Max("generation", g);
+        if (seededEcology == null) BGRun.Max("generation", g);
         AnnounceGeneration(g);
-        if (microcosm) microcosm.SetHabitat(worldSeed, g, habitat);
+        if (microcosm) microcosm.SetHabitat(seededEcology == null ? worldSeed : SeededVisualSeed, g, habitat);
         UpdateHud();
     }
     void AnnounceGeneration(int g)
@@ -276,13 +299,23 @@ public partial class DarwinGame : BGGame
     }
     public override void ContinueRun() { worldEpoch++; playing = true; player.alive = true; player.t.gameObject.SetActive(true); player.t.localScale = Vector3.one * player.size; player.visual.ResetMotion(); graceT = 3f; genT = Mathf.Max(genT, 25f); tutAvoidShown = tutGrowShown = false; ClearNear(6f); BGAudio.Synth("powerup"); }
     void ClearNear(float r) { foreach (var n in npcs) if (n.size > player.size && (n.t.position - player.t.position).magnitude < r * player.size) Respawn(n, false); }
-    public override void CleanupRun() { worldEpoch++; playing = false; choosing = false; Time.timeScale = 1; if (cardLayer) Destroy(cardLayer.gameObject); if (flow != null) flow.HideHand(); BGSave.Flush(); }
+    public override void CleanupRun()
+    {
+        bool wasSeeded = seededEcology != null;
+        ClearSeededEcology();
+        worldEpoch++; playing = false; choosing = false; Time.timeScale = 1;
+        if (cardLayer) Destroy(cardLayer.gameObject);
+        if (flow != null) flow.HideHand();
+        if (!wasSeeded) BGSave.Flush();
+    }
     public override string GameOverTitle => BGLoc.T("extinct", "EXTINCT!");
     public override string ResultsExtra() => BGLoc.F("dar_results", "Generation {0}  •  Blobs eaten {1}  •  Size {2}", gen, eaten, (player.size * lineageScale).ToString("0.0"));
     public override void SetPaused(bool p)
     {
         // A pause must preserve the player's mutation choice.
         if (choosing && cardLayer) cardLayer.gameObject.SetActive(!p);
+        if (seededResultLayer) seededResultLayer.gameObject.SetActive(!p);
+        if (seededEcology != null) seedClock.Suspend();
         if (p) { drag = false; inputDir = botDir = Vector3.zero; }
         Time.timeScale = p || choosing ? 0 : 1;
         if (flow != null) { if (p) flow.HideHand(); else { tutAvoidShown = false; tutGrowShown = false; } }
@@ -297,16 +330,51 @@ public partial class DarwinGame : BGGame
     // ============================================================ UPDATE
     void Update()
     {
-        float dt = Time.deltaTime;
         if (!BGShell.I) return;
+        float dt = Time.deltaTime;
+        if (seededEcology == null) { TickFrame(dt); return; }
+        if (lineageMilestonePending)
+        {
+            // Recover at the third choice boundary before any fourth-visit input or motion.
+            // The SDK admits the real card using the same fixed-step clock as adaptation.
+            seedClock.Suspend();
+            if (SeededMotionActive && TryLineageMilestone(ResumeSeededMilestone)) seededMilestones++;
+            return;
+        }
+        // Unlike Unity's capped gameplay delta, the foreground clock retains the
+        // whole elapsed interval. Fixed slices keep native overlap tests from tunnelling.
+        seedClock.Observe(Time.realtimeSinceStartupAsDouble, SeededMotionActive);
+        if (SeededMotionActive && seedFixtureInput == null) ReadInput(Time.unscaledDeltaTime);
+        while (SeededMotionActive && seedClock.TryStep()) TickFrame((float)SpermvilleEcologyPlan.FixedStep);
+        if (!SeededMotionActive) seedClock.Suspend();
+    }
+
+    bool SeededMotionActive => SeededForeground && playing && !choosing && Time.timeScale > 0 &&
+        BGShell.I.Current == BGShell.State.Playing && !BGShell.I.AnyModal && !BGAds.AdShowing;
+
+    bool TryLineageMilestone(Action resume = null)
+    {
+        if (!BGShell.I.TryMilestone(
+            BGLoc.T("dar_lineage_title", "A NEW BRANCH OF LIFE"),
+            BGLoc.F("dar_lineage_detail", "{0} adaptations. Breathe before the next habitat.", gen - 1), resume))
+            return false;
+        lineageMilestonePending = false;
+        return true;
+    }
+
+    void TickFrame(float dt)
+    {
         bool live = playing && !choosing && BGShell.I.Current == BGShell.State.Playing;
         if (BGShell.I.Current == BGShell.State.Paused || BGShell.I.Current == BGShell.State.Recovery || choosing) return;
-        if (live && lineageMilestonePending && BGShell.I.TryMilestone(
-            BGLoc.T("dar_lineage_title", "A NEW BRANCH OF LIFE"),
-            BGLoc.F("dar_lineage_detail", "{0} adaptations. Breathe before the next habitat.", gen - 1)))
-        { lineageMilestonePending = false; return; }
-        if (live) ReadInput(); else inputDir = new Vector3(Mathf.Sin(Time.time * 0.4f), 0, Mathf.Cos(Time.time * 0.3f));
-        if (live) { genAge += dt; graceT = Mathf.Max(0, graceT - dt); TickHabitat(dt); }
+        if (live && seededEcology == null && lineageMilestonePending && TryLineageMilestone()) return;
+        if (!live) inputDir = new Vector3(Mathf.Sin(Time.time * 0.4f), 0, Mathf.Cos(Time.time * 0.3f));
+        else if (seededEcology == null) ReadInput(dt);
+        else if (seedFixtureInput != null) { botDir = seedFixtureInput(); ReadInput(dt); }
+        if (live)
+        {
+            if (seededEcology != null) seededActiveSeconds += dt;
+            genAge += dt; graceT = Mathf.Max(0, graceT - dt); TickHabitat(dt);
+        }
         // player motion
         float spd = BaseSpeed(player.size) * (1 + 0.15f * Lv("flagella")) * (dashT > 0 ? 2.6f : 1f) * (live ? 1f : 0.5f);
         player.vel = Vector3.Lerp(player.vel, inputDir * spd, 1f - Mathf.Exp(-dt * (6f + Lv("flagella"))));
@@ -325,12 +393,13 @@ public partial class DarwinGame : BGGame
             var tf = f.position - player.t.position; tf.y = 0; float df = tf.magnitude;
             if (mag > 0 && df < 3f + 1.5f * mag) f.position -= tf.normalized * dt * (2f + mag);
             if (live && habitat == 2) f.position += CurrentAt(f.position) * dt * .6f;
-            if (df < player.size * 0.5f + (i == CystIndex ? .3f : .1f) && live && playing)
+            if (df < SpermvilleEcologyPlan.CaptureRadius(player.size, i == CystIndex) && live && playing)
             {
                 if (i == CystIndex) CollectCyst();
                 else
                 {
-                    Grow(player, .022f * (1 + .3f * Lv("metab"))); player.visual.Swallow(.35f); foodEaten++; BGRun.Add("food"); BGRun.Score += 1;
+                    Grow(player, SpermvilleEcologyPlan.NutrientArea(Lv("metab"))); player.visual.Swallow(.35f); foodEaten++;
+                    if (seededEcology == null) { BGRun.Add("food"); BGRun.Score += 1; }
                     BGAudio.Synth("pop", .18f, 1.4f + URandom.value * .4f); RespawnFood(i, false);
                 }
             }
@@ -346,11 +415,13 @@ public partial class DarwinGame : BGGame
             microcosm.SetCurrent(currentDir, genAge, playing && gen >= 3 && (habitat == 2 || gen > 6 && habitat == 4));
             microcosm.Tick(dt);
         }
-        if (!live) return;
+        if (!live || seededEcology != null && !playing) return;
         genT -= dt; runAge += dt;
         // tutorial steps
         UpdateTutorial(dt);
-        if (EvolutionReady) Evolve();
+        if (seededEcology != null && seededActiveSeconds > SpermvilleEcologyPlan.RunLimit)
+            EndSeededEcology(SeededEcologyResult.TimeLimit);
+        else if (EvolutionReady) Evolve();
         else if (genT <= 0) Die("starved");
         hudClock -= dt; if (hudClock <= 0) { hudClock = .1f; UpdateHud(); }
     }
@@ -475,7 +546,7 @@ public partial class DarwinGame : BGGame
         return v.z > 0 && v.x > .15f && v.x < .85f && v.y > .18f && v.y < .85f;
     }
 
-    float EatRatio(bool playerEats) => playerEats ? 1.15f - 0.06f * Lv("mouth") : 1.15f;
+    float EatRatio(bool playerEats) => SpermvilleEcologyPlan.EatRatio(playerEats, playerEats ? Lv("mouth") : 0);
     // Microscope magnification resets every evolution. Bound the within-stage drag too,
     // including food-web giants, so extended play never produces nearly stationary blobs.
     static float BaseSpeed(float s) => 4.2f / Mathf.Pow(Mathf.Clamp(s, .6f, 2.5f), .28f) + .6f;
@@ -506,14 +577,18 @@ public partial class DarwinGame : BGGame
     }
     void Interact(B n, float d)
     {
-        float touch = (player.size + n.size) * 0.5f * 0.8f;
+        float touch = SpermvilleEcologyPlan.ContactRadius(player.size, n.size);
         if (d > touch) return;
         if (player.size > n.size * EatRatio(true))
         {
-            Grow(player, n.size * n.size * (gen <= 1 ? .70f : .36f) * (1 + 0.15f * Lv("metab"))); eaten++; BGRun.Add("blobs_eaten"); BGRun.Score += Mathf.RoundToInt(100 * n.size * Mathf.Sqrt(lineageScale));
+            Grow(player, SpermvilleEcologyPlan.PreyArea(n.size, gen, Lv("metab"))); eaten++;
+            if (seededEcology == null)
+            {
+                BGRun.Add("blobs_eaten"); BGRun.Score += Mathf.RoundToInt(100 * n.size * Mathf.Sqrt(lineageScale));
+                if (eaten % 3 == 0) BGRun.Coins++;
+            }
             if (n.species == 1) shoalMeals++;
             if (n.formidable) evadedLunges++;
-            if (eaten % 3 == 0) BGRun.Coins++;
             BGAudio.Synth("squish", 0.6f, 1.2f / Mathf.Sqrt(n.size)); BGHaptics.Medium(); BGJuice.Shake(0.1f);
             Swallow(player, n);
         }
@@ -563,7 +638,8 @@ public partial class DarwinGame : BGGame
                 () => { if (pt && worldEpoch == deathEpoch && !player.alive) pt.gameObject.SetActive(false); });
         }
         if (flow != null) flow.HideHand();
-        GameOver(why);
+        if (seededEcology != null) EndSeededEcology(why == "eaten" ? SeededEcologyResult.Eaten : SeededEcologyResult.Starved);
+        else GameOver(why);
     }
 
     // ============================================================ EVOLUTION
@@ -575,18 +651,27 @@ public partial class DarwinGame : BGGame
         evolutionCommitted = choosing = true;
         // Log gen1 eaten count for difficulty tracking
         if (gen == 1) { gen1EatenAtEnd = eaten; Debug.Log("BG_RESULT darwin_gen1_eaten=" + gen1EatenAtEnd); }
-        BGRun.Score += 200 * gen; BGRun.Coins += 3 + gen; BGRun.Add("evolutions");
+        if (seededEcology == null) { BGRun.Score += 200 * gen; BGRun.Coins += 3 + gen; BGRun.Add("evolutions"); }
         BGAudio.Synth("success", 0.9f); BGHaptics.Success(); BGOverlay.Flash(new Color(0.6f, 1f, 0.6f, 0.4f)); BGJuice.Shake(0.2f);
         Time.timeScale = 0;
         var pool = muts.FindAll(m => m.lv < m.max); var pick = new List<Mut>();
         if (pool.Count == 0) { choosing = false; Time.timeScale = 1; AdvanceGeneration(); return; }
-        while (pick.Count < 3 && pool.Count > 0) { var m = pool[URandom.Range(0, pool.Count)]; pool.Remove(m); pick.Add(m); }
+        var pickRng = seededEcology?.Stream(SeededVisitIndex, 4, 0) ?? default;
+        while (pick.Count < 3 && pool.Count > 0)
+        {
+            int index = seededEcology == null ? URandom.Range(0, pool.Count) : pickRng.Next(pool.Count);
+            var m = pool[index]; pool.RemoveAt(index); pick.Add(m);
+        }
         cardLayer = BGUI.Rect(BGShell.I.Root, "Mutations"); BGUI.Stretch(cardLayer);
         var dim = cardLayer.gameObject.AddComponent<Image>(); dim.color = new Color(0, 0.05f, 0.03f, 0.72f);
         var t = BGUI.Label(cardLayer, BGLoc.T("evolve", "EVOLUTION!"), 110, BGUI.Accent, TextAlignmentOptions.Center, true); BGUI.Place(t.rectTransform, new Vector2(.5f, .5f), new Vector2(1000, 150), new Vector2(0, 520));
         var st = BGUI.Label(cardLayer, BGLoc.T("pick_mutation", "Choose a mutation"), 44, Color.white); BGUI.Place(st.rectTransform, new Vector2(.5f, .5f), new Vector2(900, 70), new Vector2(0, 420));
-        var forecast = BGUI.Label(cardLayer, BGLoc.T("eco_next", "NEXT") + ": " + HabitatName(gen % 6) + "\n" + HabitatHint(gen % 6), 30, BGUI.Accent2);
-        BGUI.Place(forecast.rectTransform, new Vector2(.5f, .5f), new Vector2(980, 130), new Vector2(0, -410));
+        if (seededEcology == null || gen < SpermvilleEcologyPlan.Visits)
+        {
+            int next = seededEcology == null ? gen % 6 : (int)seededEcology[gen].Habitat;
+            var forecast = BGUI.Label(cardLayer, BGLoc.T("eco_next", "NEXT") + ": " + HabitatName(next) + "\n" + HabitatHint(next), 30, BGUI.Accent2);
+            BGUI.Place(forecast.rectTransform, new Vector2(.5f, .5f), new Vector2(980, 130), new Vector2(0, -410));
+        }
         RectTransform firstCard = null;
         for (int i = 0; i < pick.Count; i++)
         {
@@ -607,13 +692,17 @@ public partial class DarwinGame : BGGame
             flow.Show(BGHand.Tap(cardLayer, () => RectTransformUtility.WorldToScreenPoint(null, firstCard.position), BGLoc.T("tut_dar_mutate", "Choose your next mutation!")));
         }
         int choiceEpoch = worldEpoch; var choiceLayer = cardLayer;
-        if (botActive) BGTween.Delay(1.5f, () => { if (worldEpoch == choiceEpoch && cardLayer == choiceLayer && choosing && pick.Count > 0) Choose(pick[0]); });
+        if (botActive && seededEcology == null) BGTween.Delay(1.5f, () => { if (worldEpoch == choiceEpoch && cardLayer == choiceLayer && choosing && pick.Count > 0) Choose(pick[0]); });
     }
     void Choose(Mut m)
     {
         if (!choosing) return;
         if (flow != null && flow.Is(3)) { flow.Complete(); BGSave.Flush(); }
-        m.lv++; BGRun.Add("mutations"); BGAnalytics.Log("mutation_pick", "id", m.id, "gen", gen);
+        m.lv++;
+        if (seededEcology == null)
+        {
+            BGRun.Add("mutations"); BGAnalytics.Log("mutation_pick", "id", m.id, "gen", gen);
+        }
         BGAudio.Synth("unlock", 0.8f);
         if (cardLayer) Destroy(cardLayer.gameObject);
         choosing = false; Time.timeScale = 1;
@@ -622,6 +711,11 @@ public partial class DarwinGame : BGGame
     void AdvanceGeneration()
     {
         int completed = gen;
+        if (seededEcology != null && ++seededVisitsCompleted == SpermvilleEcologyPlan.Visits)
+        {
+            EndSeededEcology(SeededEcologyResult.Complete);
+            return;
+        }
         StartGen(completed + 1);
         // Three meaningful adaptations precede the hunter habitat in the first cycle.
         // Ordinary seeded runs reached this boundary in roughly 82–108 seconds.
@@ -630,7 +724,7 @@ public partial class DarwinGame : BGGame
     void Dash() { if (dashCd > 0 || Lv("dash") == 0 || !playing) return; dashT = 0.35f; dashCd = 3.5f - 0.8f * Lv("dash"); BGAudio.Synth("whoosh", 0.8f); BGHaptics.Light(); }
 
     // ============================================================ INPUT + HUD
-    void ReadInput()
+    void ReadInput(float dt)
     {
         if (botActive) { inputDir = botDir; return; }
         var k = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
@@ -646,7 +740,7 @@ public partial class DarwinGame : BGGame
             if (overUi) { drag = false; inputDir = Vector3.zero; return; }
             origin = p; drag = true;
         }
-        if (!down) { drag = false; inputDir = Vector3.Lerp(inputDir, Vector3.zero, Time.deltaTime * 2f); return; }
+        if (!down) { drag = false; inputDir = Vector3.Lerp(inputDir, Vector3.zero, dt * 2f); return; }
         if (!drag) return;
         var v = p - origin; float max = Screen.height * 0.07f; if (v.magnitude > max) origin = p - v.normalized * max;
         if (v.magnitude > Screen.height * 0.01f) inputDir = new Vector3(v.x, 0, v.y).normalized * Mathf.Clamp01(v.magnitude / max * 1.4f);
