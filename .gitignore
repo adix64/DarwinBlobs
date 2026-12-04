@@ -55,3 +55,7 @@ Assets/Resources/PerformanceTestRunSettings.json*
 /*.slnx
 __pycache__/
 *.pyc
+
+# Preserve tracked original keys; keep new signing material out of Git.
+*.keystore
+*.jks
