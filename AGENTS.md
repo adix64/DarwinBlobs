@@ -17,3 +17,7 @@ This applies to **every existing and future Bat Gizmo Games project**, every And
 - Future games must be registered in their own `phone-apk.json` and install equivalent automatic hooks **before their first Android build**. Other engines/exported Gradle projects must integrate the same reserve/capture/final signed APK verification and finish publication into their own pipeline; engine changes do not exempt them.
 
 Read the studio [Android build convention](../docs/ANDROID_APKS.md) for technical details (root-level copies use `docs/ANDROID_APKS.md`). Read the root `HANDOFF.md` in full before other work when the studio workspace is available. Existing game/content restrictions still apply; this distribution exception does not authorize unrelated gameplay changes or remote store publishing.
+
+## Root-coordinated studio development
+
+For substantial studio work, find the studio root containing `HANDOFF.md` and `TASKS.json`, then follow its `WORKFLOW.md` and root `AGENTS.md`. Only the root coordinator initializes orchestration, claims/allocates tasks and spawns specialists. Assigned subagents are exempt from initialization and must not spawn or allocate. Use `python <studio>/orchestration/studio.py status` for the sole task-state source; preserve explicit file ownership and the single Unity lane. Never close/reload the editor hosting an active session.
